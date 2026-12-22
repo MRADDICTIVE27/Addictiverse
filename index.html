@@ -28,34 +28,124 @@
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
 
-    /* Fallback core layout styles for Discord Activity iframe (in case Tailwind CDN is blocked by CSP) */
+    /* Polished, CSP-safe layout & UI styles for Discord Activity iframe (no Tailwind CDN required) */
     #arcade-home-overlay, #hub-overlay, #pause-overlay, #gameover-overlay, #levelup-overlay, #prestige-modal {
       position: fixed; inset: 0; z-index: 40;
       display: flex; flex-direction: column;
-      padding: 16px; overflow-y: auto;
-      background: rgba(2, 6, 23, 0.94);
+      padding: 20px; overflow-y: auto;
+      background: radial-gradient(circle at top, rgba(30, 41, 59, 0.92), rgba(2, 6, 23, 0.97) 65%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     #arcade-home-overlay { z-index: 50; }
+    #pause-overlay, #gameover-overlay, #levelup-overlay, #prestige-modal {
+      align-items: center; justify-content: center;
+    }
+
+    /* Spacing & centered containers */
+    #arcade-home-overlay > div, #hub-overlay > div {
+      width: 100%; max-width: 1040px; margin-left: auto; margin-right: auto;
+    }
+
+    /* Top profile bar */
+    #arcade-home-overlay > div:first-child, #hub-overlay > div:first-child {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px;
+    }
+
+    /* Games Grid */
+    #arcade-home-overlay > div:nth-child(2) {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px; margin-bottom: 20px;
+    }
+
+    /* Glass Cards */
+    #arcade-home-overlay .glass, #hub-overlay .glass, #pause-overlay .glass, #gameover-overlay .glass, #levelup-overlay .glass, #prestige-modal .glass {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    #arcade-home-overlay > div:nth-child(2) > div {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    #arcade-home-overlay > div:nth-child(2) > div:first-child {
+      border: 2px solid rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.16);
+    }
+
+    /* Typography */
+    #arcade-home-overlay h1, #hub-overlay h1 {
+      margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #67e8f9, #a78bfa, #fcd34d);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    #arcade-home-overlay h2, #hub-overlay h2 {
+      margin: 6px 0 4px 0; font-size: 19px; font-weight: 800; color: #f8fafc;
+    }
+    #arcade-home-overlay p, #hub-overlay p {
+      margin: 0; font-size: 12.5px; line-height: 1.45; color: #94a3b8;
+    }
+
+    /* Tabs row inside Echo Survivor Hub */
+    #hub-overlay > div:nth-child(2) {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+    }
+    #hub-overlay .tab-btn {
+      padding: 8px 14px; font-size: 12px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.85); color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    #hub-overlay .tab-btn:hover { border-color: #38bdf8; color: #fff; }
+
+    /* Hub grid cards */
+    #hub-content .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+    }
+    #levelup-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0;
+    }
+
+    /* Buttons */
+    #arcade-home-overlay button, #hub-overlay button, #pause-overlay button, #gameover-overlay button, #levelup-overlay button, #prestige-modal button {
+      cursor: pointer; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px; padding: 10px 16px; font-weight: 800; font-size: 12.5px;
+      color: #f8fafc; background: rgba(30, 41, 59, 0.92);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    #arcade-home-overlay button:hover:not(:disabled), #hub-overlay button:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    #arcade-home-overlay button:disabled { opacity: 0.55; cursor: not-allowed; }
+    #btn-launch-echo, #btn-play, #btn-resume, #btn-go-retry {
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      border: none; color: #fff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+    }
+
+    /* Profile input */
+    #profile-name-input {
+      background: rgba(15, 23, 42, 0.95); color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px;
+      padding: 5px 10px; font-weight: 800; font-size: 13px; margin-top: 2px;
+      outline: none;
+    }
+
+    /* HUD */
     #hud {
       position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-      padding: 12px; pointer-events: none;
+      padding: 12px 16px; pointer-events: none;
+    }
+    #hud > div {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; max-width: 1120px; margin: 0 auto;
     }
     #hud button { pointer-events: auto; }
-    #arcade-home-overlay h1, #hub-overlay h1 {
-      margin: 0; font-size: 26px; font-weight: 900; color: #38bdf8;
-    }
-    #arcade-home-overlay button, #hub-overlay button, #pause-overlay button, #gameover-overlay button, #levelup-overlay button, #prestige-modal button {
-      cursor: pointer; border: 1px solid rgba(148,163,184,0.4);
-      border-radius: 12px; padding: 8px 14px; font-weight: 800; color: #f8fafc;
-      background: rgba(30, 41, 59, 0.9);
-    }
-    #btn-launch-echo, #btn-play, #btn-resume, #btn-go-retry {
-      background: linear-gradient(90deg, #7c3aed, #06b6d4); border: none; color: #fff;
-    }
-    #profile-name-input {
-      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
-      border: 1px solid rgba(148,163,184,0.4); border-radius: 8px;
-      padding: 4px 8px; font-weight: 800;
+    #hud-timer {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px; padding: 5px 14px; font-weight: 900; font-size: 12px;
     }
   </style>
 </head>
@@ -1360,21 +1450,42 @@
     initGlobalLeaderboard();
   </script>
 
-  <!-- Discord Embedded App SDK (Auto-fills Discord username inside Activities) -->
-  <script type="module">
-    import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk";
-
+  <!-- Discord Embedded App SDK (Auto-fills Discord username inside Activities - CSP-safe inline RPC) -->
+  <script>
     const DISCORD_CLIENT_ID = "1584991454349107383";
 
     async function initDiscordUser() {
       // Only run when actually launched inside Discord
-      if (!window.location.search.includes("frame_id")) return;
+      const params = new URLSearchParams(window.location.search);
+      const frameId = params.get("frame_id");
+      if (!frameId || !window.parent || window.parent === window) return;
+
+      const sendRpc = (cmd, args = {}) =>
+        new Promise((resolve, reject) => {
+          const nonce = Math.random().toString(36).slice(2);
+          const onMsg = (ev) => {
+            const msg = ev.data;
+            if (!Array.isArray(msg)) return;
+            const [, payload] = msg;
+            if (!payload || payload.nonce !== nonce) return;
+            window.removeEventListener("message", onMsg);
+            if (payload.evt === "ERROR") reject(payload.data);
+            else resolve(payload.data);
+          };
+          window.addEventListener("message", onMsg);
+          window.parent.postMessage([1, { cmd, args, nonce }], "*");
+          setTimeout(() => {
+            window.removeEventListener("message", onMsg);
+            reject(new Error(`RPC timeout: ${cmd}`));
+          }, 15000);
+        });
 
       try {
-        const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
-        await discordSdk.ready();
+        // 1. Handshake with Discord client
+        window.parent.postMessage([0, { v: 1, encoding: "json", client_id: DISCORD_CLIENT_ID, frame_id: frameId }], "*");
 
-        const { code } = await discordSdk.commands.authorize({
+        // 2. Request OAuth authorization code
+        const authCodeRes = await sendRpc("AUTHORIZE", {
           client_id: DISCORD_CLIENT_ID,
           response_type: "code",
           state: "",
@@ -1382,6 +1493,10 @@
           scope: ["identify"],
         });
 
+        const code = authCodeRes && authCodeRes.code;
+        if (!code) return;
+
+        // 3. Exchange code for access token via Vercel serverless function
         const res = await fetch("/api/token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1389,9 +1504,11 @@
         });
 
         const { access_token } = await res.json();
-        const auth = await discordSdk.commands.authenticate({ access_token });
+        if (!access_token) return;
 
-        if (auth?.user) {
+        // 4. Authenticate with Discord to get user profile
+        const auth = await sendRpc("AUTHENTICATE", { access_token });
+        if (auth && auth.user) {
           const displayName = auth.user.global_name || auth.user.username;
           const nameInput = document.getElementById("profile-name-input");
           if (nameInput) {
@@ -1400,7 +1517,7 @@
           }
         }
       } catch (err) {
-        console.warn("Discord SDK init failed:", err);
+        console.warn("Discord inline RPC init failed:", err);
       }
     }
 
