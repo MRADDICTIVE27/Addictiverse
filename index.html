@@ -1152,8 +1152,20 @@
         if (e.burn > 0) { e.burn -= dt; e.hp -= (12 + run.burnLevel * 4) * dt; if (e.hp <= 0) { damageTarget(e, 1, false); continue; } }
         if (e.poison > 0) { e.poison -= dt; e.hp -= (10 + run.poisonLevel * 4) * dt; if (e.hp <= 0) { damageTarget(e, 1, false); continue; } }
         const a = Math.atan2(run.y - e.y, run.x - e.x);
-        e.x += Math.cos(a) * e.speed * dt;
-        e.y += Math.sin(a) * e.speed * dt;
+        const nx = e.x + Math.cos(a) * e.speed * dt;
+        const ny = e.y + Math.sin(a) * e.speed * dt;
+        if (run.arena) {
+          const ad = Math.hypot(nx - run.arena.x, ny - run.arena.y);
+          if (ad < run.arena.r + e.r) {
+            const pushA = Math.atan2(ny - run.arena.y, nx - run.arena.x);
+            e.x = run.arena.x + Math.cos(pushA) * (run.arena.r + e.r);
+            e.y = run.arena.y + Math.sin(pushA) * (run.arena.r + e.r);
+          } else {
+            e.x = nx; e.y = ny;
+          }
+        } else {
+          e.x = nx; e.y = ny;
+        }
         e.rot += e.vrot * dt;
         if (Math.hypot(e.x - run.x, e.y - run.y) < e.r + 16) {
           if (Math.random() >= run.dodgeChance) {
@@ -1765,7 +1777,21 @@
         });
 
       try {
-        window.parent.postMessage([0, { v: 1, encoding: "json", client_id: DISCORD_CLIENT_ID, frame_id: frameId }], "*");
+        await new Promise((resolve, reject) => {
+          const onReady = (ev) => {
+            const msg = ev.data;
+            if (!Array.isArray(msg)) return;
+            const [op, payload] = msg;
+            if (op === 1 && payload && payload.cmd === "DISPATCH" && payload.evt === "READY") {
+              window.removeEventListener("message", onReady);
+              resolve(payload.data);
+            }
+          };
+          window.addEventListener("message", onReady);
+          window.parent.postMessage([0, { v: 1, encoding: "json", client_id: DISCORD_CLIENT_ID, frame_id: frameId }], "*");
+          setTimeout(() => { window.removeEventListener("message", onReady); reject(new Error("RPC READY timeout")); }, 10000);
+        });
+
         const authCodeRes = await sendRpc("AUTHORIZE", {
           client_id: DISCORD_CLIENT_ID,
           response_type: "code",
