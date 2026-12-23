@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Echo Survivor • Radial Skill Tree</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <title>Echo Survivor</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body, html {
@@ -16,397 +14,299 @@
     canvas { display: block; width: 100%; height: 100%; }
     .hidden { display: none !important; }
     .glass {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
+
+    /* Fullscreen Overlays */
+    #hub-overlay, #pause-overlay, #gameover-overlay, #levelup-overlay, #prestige-modal {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column;
+      padding: 16px; overflow-y: auto;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.96), rgba(2,6,23,0.98));
+    }
+    #levelup-overlay, #pause-overlay, #gameover-overlay, #prestige-modal {
+      align-items: center; justify-content: center;
+      background: rgba(2, 6, 23, 0.86);
+    }
+
+    /* Hub Header & Tabs */
+    .hub-header {
+      max-width: 1120px; width: 100%; margin: 0 auto 14px auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .hub-title {
+      margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #67e8f9, #a78bfa, #fde047);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hub-currencies {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      font-size: 13px; font-weight: 800; margin-top: 4px;
+    }
+    .profile-box {
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 12px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.3);
+    }
+    #profile-name-input {
+      background: transparent; color: #f8fafc; border: none; border-bottom: 1px solid rgba(148,163,184,0.4);
+      font-size: 13px; font-weight: 800; width: 115px; outline: none; padding: 2px 4px;
+    }
+    #profile-name-input:focus { border-bottom-color: #38bdf8; }
+
+    .hub-tabs {
+      max-width: 1120px; width: 100%; margin: 0 auto 14px auto;
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .btn {
+      cursor: pointer; border: 1px solid rgba(148,163,184,0.35);
+      border-radius: 12px; padding: 8px 14px; font-weight: 800; font-size: 12px;
+      color: #e2e8f0; background: rgba(30, 41, 59, 0.9); transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: #38bdf8; background: rgba(51, 65, 85, 0.95); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(90deg, #7c3aed, #06b6d4); border: none; color: #fff;
+      font-size: 14px; padding: 10px 24px; box-shadow: 0 4px 18px rgba(56,189,248,0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-amber { background: #f59e0b; border: none; color: #0f172a; }
+    .btn-danger { border-color: rgba(244,63,94,0.5); color: #fda4af; }
+    .tab-btn.active { border-color: #38bdf8; color: #fff; background: rgba(14,116,144,0.35); }
+
+    #hub-content { max-width: 1120px; width: 100%; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+
+    /* Grid Cards */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px;
+    }
+    .card {
+      border-radius: 16px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148,163,184,0.28);
+    }
+    .card.equipped { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56,189,248,0.2); }
+
+    /* Radial Tree Stage */
+    .tree-shell {
+      position: relative; width: 100%; height: 62vh; min-height: 440px;
+      border-radius: 20px; overflow: hidden; border: 1px solid rgba(148,163,184,0.28);
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 70%);
+      cursor: grab;
+    }
+    .tree-shell:active { cursor: grabbing; }
+    .tree-stage {
+      position: absolute; left: 50%; top: 50%; width: 2000px; height: 2000px;
+      transform-origin: center center;
+    }
+    .tree-lines { position: absolute; inset: 0; width: 2000px; height: 2000px; pointer-events: none; }
+    .tree-node {
+      position: absolute; width: 42px; height: 42px; margin-left: -21px; margin-top: -21px;
+      border-radius: 10px; border: 2px solid #475569; background: rgba(15,23,42,0.94);
+      color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .tree-node:hover { transform: scale(1.2); z-index: 20; }
+    .tree-node.selected { transform: scale(1.24); z-index: 25; box-shadow: 0 0 0 3px #fde047, 0 0 18px rgba(253,224,71,0.75) !important; }
+    .tree-node.unlocked { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.45); }
+    .tree-node.maxed { border-color: #fbbf24; box-shadow: 0 0 14px rgba(251,191,36,0.55); }
+    .tree-node.locked { opacity: 0.42; }
+    .tree-node .badge {
+      position: absolute; bottom: -6px; right: -6px; font-size: 9px; font-weight: 900;
+      padding: 1px 4px; border-radius: 6px; background: #0f172a; border: 1px solid #475569; color: #e2e8f0;
+    }
+    .tree-core {
+      position: absolute; left: 1000px; top: 1000px; width: 76px; height: 76px;
+      margin-left: -38px; margin-top: -38px; border-radius: 50%;
+      background: radial-gradient(circle, #38bdf8, #4f46e5);
+      display: flex; align-items: center; justify-content: center; font-size: 30px;
+      box-shadow: 0 0 36px rgba(56,189,248,0.65); border: 3px solid #e0f2fe; pointer-events: none;
+    }
+    .tree-controls {
+      position: absolute; top: 12px; right: 12px; z-index: 30; display: flex; gap: 6px;
+    }
+    .tree-tooltip {
+      position: fixed; z-index: 80; pointer-events: none; max-width: 240px;
+      padding: 10px 12px; border-radius: 12px; background: rgba(2,6,23,0.96);
+      border: 1px solid #38bdf8; box-shadow: 0 8px 24px rgba(0,0,0,0.65); font-size: 12px;
+    }
+
+    /* In-Game HUD */
+    #hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 25;
+      padding: 12px 16px; pointer-events: none;
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    #hud button { pointer-events: auto; }
+    .hud-panel {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.35);
+      border-radius: 14px; padding: 10px 12px; min-width: 195px;
+    }
+    .hud-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 900; gap: 10px; margin-bottom: 6px; }
+    .bar-bg { width: 100%; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+    .bar-bg.thin { height: 6px; margin-bottom: 4px; }
+    .bar-fill-hp { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); transition: width 0.1s; }
+    .bar-fill-xp { height: 100%; background: #38bdf8; transition: width 0.1s; }
+    .bar-fill-boss { height: 100%; background: linear-gradient(90deg, #f43f5e, #fbbf24); transition: width 0.1s; }
+    .hud-center { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; min-width: 160px; max-width: 340px; }
+    #hud-timer {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.35);
+      padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 900;
+    }
+    #boss-hp-bar {
+      width: 100%; background: rgba(15,23,42,0.92); border: 1px solid rgba(244,63,94,0.65);
+      border-radius: 12px; padding: 6px 10px;
+    }
+    #boss-name { font-size: 10px; font-weight: 900; text-align: center; color: #fda4af; margin-bottom: 4px; }
+    #hud-buffs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .buff-pill {
+      font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+      background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.5); color: #7dd3fc;
+    }
+
+    /* Modals */
+    .modal-box {
+      background: rgba(15,23,42,0.96); border: 1px solid rgba(56,189,248,0.45);
+      border-radius: 22px; padding: 22px; width: 100%; max-width: 440px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .levelup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; font-size: 12px; }
+    .stat-cell { background: rgba(30,41,59,0.85); border: 1px solid rgba(148,163,184,0.25); border-radius: 10px; padding: 8px; }
     .rarity-common { border-color: #94a3b8; }
     .rarity-uncommon { border-color: #4ade80; }
     .rarity-rare { border-color: #38bdf8; }
     .rarity-epic { border-color: #c084fc; }
-    .rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.35); }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
-
-    /* Polished, CSP-safe layout & UI styles */
-    #hub-overlay, #pause-overlay, #gameover-overlay, #levelup-overlay, #prestige-modal {
-      position: fixed; inset: 0; z-index: 40;
-      display: flex; flex-direction: column;
-      padding: 16px 20px; overflow-y: auto;
-      background: radial-gradient(circle at top, rgba(30, 41, 59, 0.92), rgba(2, 6, 23, 0.97) 65%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-    #pause-overlay, #gameover-overlay, #levelup-overlay, #prestige-modal {
-      align-items: center; justify-content: center;
-    }
-    #hub-overlay > div {
-      width: 100%; max-width: 1200px; margin-left: auto; margin-right: auto;
-    }
-    #hub-overlay > div:first-child {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 12px;
-    }
-    #hub-overlay .glass, #pause-overlay .glass, #gameover-overlay .glass, #levelup-overlay .glass, #prestige-modal .glass {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    #hub-overlay h1 {
-      margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.04em;
-      background: linear-gradient(90deg, #67e8f9, #a78bfa, #fcd34d);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    #hub-overlay > div:nth-child(2) {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
-    }
-    #hub-overlay .tab-btn {
-      padding: 7px 13px; font-size: 12px; border-radius: 12px;
-      background: rgba(30, 41, 59, 0.85); color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-      cursor: pointer; font-weight: 800;
-    }
-    #hub-overlay .tab-btn:hover { border-color: #38bdf8; color: #fff; }
-
-    /* Radial Constellation Skill Tree Styles */
-    .radial-wrap {
-      position: relative;
-      width: 100%;
-      height: calc(100vh - 180px);
-      min-height: 520px;
-      overflow: hidden;
-      border-radius: 24px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background:
-        radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.55) 0%, rgba(9, 14, 28, 0.94) 55%, rgba(2, 6, 23, 0.99) 100%);
-      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.75);
-      cursor: grab;
-    }
-    .radial-wrap:active { cursor: grabbing; }
-    .radial-stage {
-      position: absolute;
-      width: 2000px;
-      height: 2000px;
-      left: 50%;
-      top: 50%;
-      transform-origin: center center;
-      will-change: transform;
-    }
-    .radial-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    .radial-core {
-      position: absolute;
-      left: 1000px;
-      top: 1000px;
-      transform: translate(-50%, -50%);
-      width: 64px;
-      height: 64px;
-      border-radius: 14px;
-      background: radial-gradient(circle, rgba(56,189,248,0.35), rgba(15,23,42,0.95));
-      border: 2px solid rgba(56, 189, 248, 0.75);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      box-shadow: 0 0 30px rgba(56, 189, 248, 0.45);
-      z-index: 3;
-      pointer-events: none;
-    }
-    .r-branch-hub {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: rgba(15, 23, 42, 0.96);
-      border: 2px solid #94a3b8;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      z-index: 3;
-      pointer-events: none;
-      box-shadow: 0 0 14px rgba(0, 0, 0, 0.6);
-    }
-    .r-node {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 34px;
-      height: 34px;
-      padding: 0 !important;
-      border-radius: 8px !important;
-      background: rgba(10, 15, 28, 0.95) !important;
-      border: 2px solid rgba(148, 163, 184, 0.38) !important;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      cursor: pointer;
-      z-index: 4;
-      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    .r-node:hover {
-      transform: translate(-50%, -50%) scale(1.28);
-      z-index: 12;
-    }
-    .r-node .r-rank {
-      position: absolute;
-      bottom: -5px;
-      right: -5px;
-      min-width: 15px;
-      height: 14px;
-      padding: 0 3px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid rgba(148,163,184,0.6);
-      font-size: 8px;
-      font-weight: 900;
-      line-height: 12px;
-      color: #f8fafc;
-      text-align: center;
-      pointer-events: none;
-    }
-    .r-node.owned {
-      background: rgba(15, 23, 42, 0.98) !important;
-    }
-    .r-node.maxed {
-      border-color: #fbbf24 !important;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.75) !important;
-    }
-    .r-node.locked {
-      opacity: 0.52;
-    }
-
-    .radial-controls {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      display: flex;
-      gap: 6px;
-      z-index: 20;
-    }
-    .radial-controls button {
-      padding: 5px 10px !important;
-      font-size: 11px !important;
-      border-radius: 9px !important;
-      background: rgba(15, 23, 42, 0.9) !important;
-      border: 1px solid rgba(148, 163, 184, 0.35) !important;
-    }
-    .radial-hint {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      font-size: 10px;
-      font-weight: 700;
-      color: #94a3b8;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 999px;
-      padding: 4px 10px;
-      z-index: 20;
-      pointer-events: none;
-    }
-    .radial-tooltip {
-      position: fixed;
-      z-index: 100;
-      width: 225px;
-      background: rgba(9, 14, 28, 0.97);
-      border: 1.5px solid rgba(56, 189, 248, 0.55);
-      border-radius: 14px;
-      padding: 10px 12px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
-    }
-
-    #hub-content .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
-    }
-    #levelup-cards {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0;
-    }
-    #hub-overlay button, #pause-overlay button, #gameover-overlay button, #levelup-overlay button, #prestige-modal button {
-      cursor: pointer; border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 12px; padding: 9px 14px; font-weight: 800; font-size: 12px;
-      color: #f8fafc; background: rgba(30, 41, 59, 0.92);
-      transition: transform 0.12s ease, filter 0.15s ease;
-    }
-    #hub-overlay button:hover:not(:disabled) { filter: brightness(1.12); }
-    #hub-overlay button:disabled { opacity: 0.45; cursor: not-allowed; }
-    #btn-play, #btn-resume, #btn-go-retry {
-      background: linear-gradient(90deg, #7c3aed, #06b6d4);
-      border: none; color: #fff;
-      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
-    }
-    #profile-name-input {
-      background: rgba(15, 23, 42, 0.95); color: #f8fafc;
-      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px;
-      padding: 5px 10px; font-weight: 800; font-size: 13px; outline: none;
-    }
-
-    /* HUD */
-    #hud {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-      padding: 12px 16px; pointer-events: none;
-    }
-    #hud > div {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 12px; max-width: 1120px; margin: 0 auto;
-    }
-    #hud button { pointer-events: auto; }
-    #hud-timer {
-      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 999px; padding: 5px 14px; font-weight: 900; font-size: 12px;
-    }
-    .hud-card {
-      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 16px; padding: 10px 12px; min-width: 190px;
-    }
-    .hud-row {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 11px; font-weight: 900; margin-bottom: 6px; gap: 8px;
-    }
-    .bar-track {
-      width: 100%; height: 10px; background: #1e293b;
-      border-radius: 999px; overflow: hidden; margin-bottom: 5px;
-    }
-    .bar-track.xp { height: 6px; margin-bottom: 0; }
-    #hud-hp-bar { height: 100%; background: linear-gradient(90deg, #f43f5e, #34d399); transition: width 0.12s ease; }
-    #hud-xp-bar { height: 100%; background: #22d3ee; transition: width 0.12s ease; }
-    #boss-hp-bar {
-      width: 100%; max-width: 300px; background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(244, 63, 94, 0.6); border-radius: 12px; padding: 6px 8px;
-    }
-    #boss-hp-fill { height: 100%; background: linear-gradient(90deg, #e11d48, #fbbf24); }
+    .rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,0.35); }
   </style>
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Floating Tooltip for Radial Nodes -->
-  <div id="radial-tooltip" class="radial-tooltip hidden"></div>
-
-  <!-- Echo Survivor Standalone Hub Overlay -->
-  <div id="hub-overlay" class="fixed inset-0 z-40 flex flex-col bg-slate-950/92 backdrop-blur-md p-3 sm:p-5 overflow-y-auto scrollbar-thin">
-    <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
-      <div class="flex items-center gap-3">
-        <div>
-          <h1 class="text-xl sm:text-3xl font-black bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent leading-tight">ECHO SURVIVOR</h1>
-          <div class="flex items-center gap-3 text-xs font-black mt-0.5">
-            <span class="text-cyan-300">💎 <span id="hub-shards">0</span></span>
-            <span class="text-amber-300">🪙 <span id="hub-tokens">0</span></span>
-            <span class="text-violet-300">P<span id="hub-prestige">0</span></span>
-          </div>
+  <!-- Standalone Echo Survivor Hub -->
+  <div id="hub-overlay">
+    <div class="hub-header">
+      <div>
+        <h1 class="hub-title">ECHO SURVIVOR</h1>
+        <div class="hub-currencies">
+          <span style="color:#67e8f9">💎 <span id="hub-shards">0</span></span>
+          <span style="color:#fcd34d">🪙 <span id="hub-tokens">0</span></span>
+          <span style="color:#c4b5fd">P<span id="hub-prestige">0</span></span>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <input id="profile-name-input" type="text" maxlength="16" placeholder="Pilot" class="bg-transparent text-xs sm:text-sm font-black text-white outline-none border-b border-transparent focus:border-cyan-400 w-28 sm:w-32" />
-        <button id="btn-play" class="bg-gradient-to-r from-violet-600 to-cyan-500 hover:brightness-110 active:scale-95 px-6 py-2.5 rounded-xl font-black text-sm text-white shadow-lg shadow-cyan-500/25">▶ PLAY</button>
+        <div class="profile-box">
+          <img id="profile-avatar" src="" alt="" class="hidden" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid #38bdf8;" />
+          <span id="profile-avatar-emoji">🧑‍🚀</span>
+          <input id="profile-name-input" type="text" maxlength="20" placeholder="Pilot" />
+        </div>
+        <button id="btn-play" class="btn btn-primary">▶ PLAY</button>
       </div>
     </div>
 
-    <div class="max-w-5xl w-full mx-auto flex flex-wrap gap-2 mb-4">
-      <button data-tab="tree" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">🌳 Skill Tree</button>
-      <button data-tab="prestige" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">✨ Prestige Tree</button>
-      <button data-tab="chars" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">🧑‍🚀 Avatars</button>
-      <button data-tab="weapons" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">🔫 Weapons</button>
-      <button data-tab="ach" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">🏆 Achievements</button>
-      <button data-tab="ranks" class="tab-btn glass px-3.5 py-2 rounded-xl text-xs font-black text-slate-400 border border-slate-700">📊 Personal Best</button>
+    <div class="hub-tabs">
+      <button data-tab="tree" class="btn tab-btn">🌳 Skill Tree</button>
+      <button data-tab="prestige" class="btn tab-btn">✨ Prestige Tree</button>
+      <button data-tab="chars" class="btn tab-btn">🧑‍🚀 Avatars</button>
+      <button data-tab="weapons" class="btn tab-btn">🔫 Weapons</button>
+      <button data-tab="ach" class="btn tab-btn">🏆 Achievements</button>
+      <button data-tab="ranks" class="btn tab-btn">📊 Personal Best</button>
     </div>
 
-    <div id="hub-content" class="max-w-5xl w-full mx-auto flex-1"></div>
+    <div id="hub-content"></div>
   </div>
 
+  <!-- Floating Tooltip for Radial Trees -->
+  <div id="tree-tooltip" class="tree-tooltip hidden"></div>
+
   <!-- In-Game HUD -->
-  <div id="hud" class="hidden fixed inset-x-0 top-0 z-20 p-3 sm:p-4 pointer-events-none">
-    <div class="flex flex-wrap items-start justify-between gap-2 max-w-6xl mx-auto">
-      <div class="hud-card glass rounded-2xl p-2.5 border border-slate-700/70 min-w-[165px]">
-        <div class="hud-row flex items-center justify-between text-[11px] font-black mb-1">
-          <span class="text-white">LVL <span id="hud-lvl">1</span></span>
-          <span class="text-cyan-300">RND <span id="hud-round">1</span></span>
-          <span class="text-amber-300">💎<span id="hud-shards">0</span></span>
-        </div>
-        <div class="bar-track w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-1">
-          <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all" style="width:100%"></div>
-        </div>
-        <div class="bar-track xp w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-          <div id="hud-xp-bar" class="h-full bg-cyan-400 transition-all" style="width:0%"></div>
-        </div>
+  <div id="hud" class="hidden">
+    <div class="hud-panel">
+      <div class="hud-row">
+        <span>LVL <span id="hud-lvl">1</span></span>
+        <span style="color:#67e8f9">RND <span id="hud-round">1</span></span>
+        <span style="color:#fcd34d">💎<span id="hud-shards">0</span></span>
       </div>
-
-      <div class="flex flex-col items-center gap-1.5 flex-1 min-w-[120px] max-w-xs">
-        <div id="hud-timer" class="glass px-3.5 py-1 rounded-full border border-slate-700 text-xs font-black text-white">01:30</div>
-        <div id="boss-hp-bar" class="hidden w-full glass rounded-xl p-1.5 border border-rose-500/60">
-          <div id="boss-name" class="text-[9px] font-black uppercase text-center text-rose-300 mb-0.5">ALIEN UFO</div>
-          <div class="bar-track w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-            <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-rose-600 to-amber-400" style="width:100%"></div>
-          </div>
-        </div>
+      <div class="bar-bg"><div id="hud-hp-bar" class="bar-fill-hp" style="width:100%"></div></div>
+      <div class="bar-bg thin"><div id="hud-xp-bar" class="bar-fill-xp" style="width:0%"></div></div>
+      <div class="hud-row" style="margin-bottom:0;margin-top:4px;font-size:10px;">
+        <span style="color:#94a3b8">AMMO (R)</span>
+        <span id="hud-ammo" style="color:#fde047">9/9</span>
       </div>
+      <div class="hud-row" style="margin-bottom:0;margin-top:3px;font-size:10px;">
+        <span style="color:#94a3b8">DASH (SPACE)</span>
+        <span id="hud-dash" style="color:#4ade80">READY</span>
+      </div>
+    </div>
 
-      <button id="btn-pause" class="pointer-events-auto glass hover:bg-slate-800 active:scale-95 px-3 py-2 rounded-xl border border-slate-700 text-xs font-black text-white">⏸ Pause</button>
+    <div class="hud-center">
+      <div id="hud-timer">01:30</div>
+      <div id="boss-hp-bar" class="hidden">
+        <div id="boss-name">ALIEN UFO</div>
+        <div class="bar-bg thin" style="margin-bottom:0"><div id="boss-hp-fill" class="bar-fill-boss" style="width:100%"></div></div>
+      </div>
+      <div id="hud-buffs"></div>
+    </div>
+
+    <div style="display:flex;gap:6px;pointer-events:auto;">
+      <button id="btn-mute" class="btn" title="Toggle Sound">🔊</button>
+      <button id="btn-pause" class="btn">⏸ Pause</button>
     </div>
   </div>
 
   <!-- Level Up Overlay -->
-  <div id="levelup-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="max-w-2xl w-full text-center">
-      <div class="text-xs font-black uppercase tracking-widest text-cyan-300">Sector Upgrade</div>
-      <h2 class="text-3xl font-black text-white mt-1 mb-5">LEVEL UP!</h2>
-      <div id="levelup-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4"></div>
-      <button id="btn-reroll" class="glass hover:bg-slate-800 disabled:opacity-40 px-4 py-2 rounded-xl text-xs font-black text-cyan-300 border border-cyan-500/40">🎲 Reroll (<span id="reroll-count">0</span>)</button>
+  <div id="levelup-overlay" class="hidden">
+    <div class="modal-box" style="max-width:600px;">
+      <div style="font-size:11px;font-weight:900;color:#38bdf8;text-transform:uppercase;">Level Up!</div>
+      <h2 style="margin:4px 0 0 0;font-size:24px;font-weight:900;">Choose an Upgrade</h2>
+      <div id="levelup-cards" class="levelup-grid"></div>
+      <button id="btn-reroll" class="btn">🎲 Reroll (<span id="reroll-count">0</span>)</button>
     </div>
   </div>
 
   <!-- Pause Overlay -->
-  <div id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="glass rounded-3xl p-6 max-w-md w-full border border-cyan-500/40 shadow-2xl">
-      <h2 class="text-2xl font-black text-white text-center mb-4">PAUSED</h2>
-      <div id="pause-stats" class="grid grid-cols-2 gap-2 text-xs mb-5"></div>
-      <div class="flex gap-3">
-        <button id="btn-resume" class="flex-1 bg-gradient-to-r from-cyan-500 to-violet-600 hover:brightness-110 active:scale-95 py-2.5 rounded-xl font-black text-sm text-white">Resume</button>
-        <button id="btn-quit" class="flex-1 glass hover:bg-slate-800 active:scale-95 py-2.5 rounded-xl font-bold text-sm text-rose-300 border border-rose-500/40">Quit to Hub</button>
+  <div id="pause-overlay" class="hidden">
+    <div class="modal-box">
+      <h2 style="margin:0 0 8px 0;font-size:24px;font-weight:900;">PAUSED</h2>
+      <div id="pause-stats" class="stats-grid"></div>
+      <div id="pause-upgrades" style="font-size:11px;color:#cbd5e1;margin-top:8px;max-height:90px;overflow-y:auto;text-align:left;background:rgba(15,23,42,0.65);padding:8px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);"></div>
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button id="btn-resume" class="btn btn-primary" style="flex:1;">Resume</button>
+        <button id="btn-quit" class="btn btn-danger" style="flex:1;">Quit to Hub</button>
       </div>
     </div>
   </div>
 
   <!-- Game Over Overlay -->
-  <div id="gameover-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="glass rounded-3xl p-6 max-w-sm w-full border border-rose-500/40 text-center shadow-2xl">
-      <div class="text-xs font-black uppercase tracking-widest text-rose-400">Ship Destroyed</div>
-      <h2 class="text-3xl font-black text-white mt-1 mb-4">Run Over</h2>
-      <div id="gameover-stats" class="grid grid-cols-2 gap-2 text-xs mb-5"></div>
-      <div class="flex flex-col gap-2">
-        <button id="btn-go-retry" class="w-full bg-gradient-to-r from-violet-600 to-cyan-500 hover:brightness-110 active:scale-95 py-2.5 rounded-xl font-black text-sm text-white">Play Again</button>
-        <button id="btn-go-hub" class="w-full glass hover:bg-slate-800 active:scale-95 py-2.5 rounded-xl font-bold text-sm text-slate-200 border border-slate-600">Return to Hub</button>
+  <div id="gameover-overlay" class="hidden">
+    <div class="modal-box" style="border-color:rgba(244,63,94,0.6);">
+      <div style="font-size:11px;font-weight:900;color:#fb7185;text-transform:uppercase;">Ship Destroyed</div>
+      <h2 style="margin:4px 0 0 0;font-size:28px;font-weight:900;">Run Over</h2>
+      <div id="gameover-stats" class="stats-grid"></div>
+      <div id="gameover-upgrades" style="font-size:11px;color:#cbd5e1;margin-top:8px;max-height:90px;overflow-y:auto;text-align:left;background:rgba(15,23,42,0.65);padding:8px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <button id="btn-go-retry" class="btn btn-primary">Play Again</button>
+        <button id="btn-go-hub" class="btn">Return to Hub</button>
       </div>
     </div>
   </div>
 
   <!-- Prestige Confirmation Modal -->
-  <div id="prestige-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
-    <div class="glass rounded-3xl p-6 max-w-sm w-full border border-amber-500/50 text-center">
-      <h3 class="text-xl font-black text-amber-300 mb-2">⚠️ Confirm Prestige</h3>
-      <p class="text-xs text-slate-300 mb-5">Prestiging will <span class="text-rose-400 font-bold">reset your held Echo Shards to 0</span> and <span class="text-rose-400 font-bold">clear your normal Skill Tree</span>, while keeping all permanent Prestige Tree upgrades and Boss Tokens.</p>
-      <div class="flex gap-3">
-        <button id="btn-prestige-cancel" class="flex-1 glass py-2 rounded-xl text-xs font-bold text-slate-300 border border-slate-600">Cancel</button>
-        <button id="btn-prestige-confirm" class="flex-1 bg-amber-500 hover:bg-amber-400 py-2 rounded-xl text-xs font-black text-slate-950">Ascend!</button>
+  <div id="prestige-modal" class="hidden">
+    <div class="modal-box" style="border-color:#f59e0b;">
+      <h3 style="margin:0 0 8px 0;font-size:20px;font-weight:900;color:#fcd34d;">⚠️ Confirm Prestige</h3>
+      <p style="font-size:13px;color:#cbd5e1;line-height:1.45;">Prestiging resets your held Echo Shards and normal Skill Tree, while keeping all permanent Prestige Tree upgrades and Boss Tokens.</p>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button id="btn-prestige-cancel" class="btn" style="flex:1;">Cancel</button>
+        <button id="btn-prestige-confirm" class="btn btn-amber" style="flex:1;">Ascend!</button>
       </div>
     </div>
   </div>
 
   <script>
     if (!CanvasRenderingContext2D.prototype.roundRect) {
-      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) {
-        this.rect(x, y, w, h);
-      };
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
     }
 
     const canvas = document.getElementById('gameCanvas');
@@ -417,240 +317,155 @@
 
     // --- 12 SKILL TREE BRANCHES ---
     const SKILL_BRANCHES = [
-      { id: 'firepower', name: 'Firepower', icon: '🔥', color: '#f97316' },
-      { id: 'projectile', name: 'Projectile Mastery', icon: '🎯', color: '#38bdf8' },
-      { id: 'elemental', name: 'Elemental Damage', icon: '⚡', color: '#a78bfa' },
-      { id: 'defence', name: 'Defence', icon: '🛡️', color: '#4ade80' },
-      { id: 'mobility', name: 'Mobility', icon: '💨', color: '#22d3ee' },
-      { id: 'drones', name: 'Companions & Drones', icon: '🤖', color: '#60a5fa' },
-      { id: 'abilities', name: 'Abilities', icon: '☄️', color: '#f43f5e' },
-      { id: 'soul', name: 'Soul Harvesting', icon: '💀', color: '#c084fc' },
-      { id: 'economy', name: 'Loot & Economy', icon: '💰', color: '#fbbf24' },
-      { id: 'manipulation', name: 'Enemy Manipulation', icon: '🧠', color: '#fb7185' },
-      { id: 'risk', name: 'Risk & Reward', icon: '⚖️', color: '#ef4444' },
-      { id: 'reality', name: 'Reality Manipulation', icon: '🌀', color: '#818cf8' }
-    ];
-
-    const SKILL_NODES = [
-      // 1. Firepower
-      { id: 'dmg', branch: 'firepower', name: 'Bullet Damage', color: '#f97316', max: 10, baseCost: 25, desc: '+8% Increased bullet damage / rank' },
-      { id: 'crit', branch: 'firepower', name: 'Critical Hit Chance', color: '#f97316', max: 8, baseCost: 35, desc: '+5% Critical hit chance / rank' },
-      { id: 'crit_mult', branch: 'firepower', name: 'Critical Multiplier', color: '#f97316', max: 6, baseCost: 45, desc: '+15% Critical hit multiplier / rank' },
-      { id: 'armor_pen', branch: 'firepower', name: 'Armour Penetration', color: '#f97316', max: 6, baseCost: 50, desc: 'Ignore +10% enemy armour / rank' },
-      { id: 'explosive_bullets', branch: 'firepower', name: 'Explosive Bullets', color: '#f97316', max: 5, baseCost: 65, desc: '+8% chance for bullets to explode' },
-      { id: 'ricochet', branch: 'firepower', name: 'Ricochet Shots', color: '#f97316', max: 4, baseCost: 75, desc: '+1 bounce between nearby enemies' },
-      { id: 'pierce', branch: 'firepower', name: 'Piercing Projectiles', color: '#f97316', max: 4, baseCost: 70, desc: '+1 Projectile pierce / rank' },
-      { id: 'execute', branch: 'firepower', name: 'Execute', color: '#f97316', max: 5, baseCost: 85, desc: 'Execute low-health enemies below 8% + 4%/rank' },
-      { id: 'overkill', branch: 'firepower', name: 'Overkill Splash', color: '#f97316', max: 5, baseCost: 90, desc: 'Overkill damage carries to nearby enemies' },
-      { id: 'tenth_shot', branch: 'firepower', name: '10th Shot Overdrive', color: '#f97316', max: 5, baseCost: 110, desc: 'Every 10th shot deals massive damage' },
-
-      // 2. Projectile Mastery
-      { id: 'extra_proj', branch: 'projectile', name: 'Additional Projectiles', color: '#38bdf8', max: 4, baseCost: 80, desc: '+1 Additional projectile / rank' },
-      { id: 'proj_size', branch: 'projectile', name: 'Projectile Size', color: '#38bdf8', max: 6, baseCost: 35, desc: '+12% Projectile size / rank' },
-      { id: 'proj_speed', branch: 'projectile', name: 'Projectile Speed', color: '#38bdf8', max: 6, baseCost: 30, desc: '+12% Projectile speed / rank' },
-      { id: 'proj_life', branch: 'projectile', name: 'Projectile Lifetime', color: '#38bdf8', max: 5, baseCost: 35, desc: '+20% Projectile lifetime / rank' },
-      { id: 'homing', branch: 'projectile', name: 'Homing Projectiles', color: '#38bdf8', max: 5, baseCost: 85, desc: 'Projectiles curve toward nearest enemy' },
-      { id: 'splitting', branch: 'projectile', name: 'Splitting Bullets', color: '#38bdf8', max: 4, baseCost: 95, desc: 'Hits spawn smaller split bullets' },
-      { id: 'orbiting', branch: 'projectile', name: 'Orbiting Bullets', color: '#38bdf8', max: 4, baseCost: 100, desc: 'Protective orbiting shots circle player' },
-      { id: 'returning', branch: 'projectile', name: 'Returning Projectiles', color: '#38bdf8', max: 4, baseCost: 90, desc: 'Shots return back toward you' },
-      { id: 'bullet_trails', branch: 'projectile', name: 'Damaging Trails', color: '#38bdf8', max: 5, baseCost: 80, desc: 'Bullets leave damaging plasma trails' },
-      { id: 'impact_explode', branch: 'projectile', name: 'Impact Explosion', color: '#38bdf8', max: 5, baseCost: 100, desc: 'Projectiles explode on impact' },
-
-      // 3. Elemental Damage
-      { id: 'burn', branch: 'elemental', name: 'Fire & Burn', color: '#a78bfa', max: 6, baseCost: 45, desc: 'Fire damage and burn over time' },
-      { id: 'ice_freeze', branch: 'elemental', name: 'Ice & Freezing', color: '#a78bfa', max: 6, baseCost: 50, desc: 'Ice damage and chance to freeze' },
-      { id: 'chain', branch: 'elemental', name: 'Lightning Chains', color: '#a78bfa', max: 5, baseCost: 65, desc: '+1 Lightning chain / rank' },
-      { id: 'poison_dmg', branch: 'elemental', name: 'Poison DoT', color: '#a78bfa', max: 6, baseCost: 45, desc: 'Poison damage over time' },
-      { id: 'plasma_exp', branch: 'elemental', name: 'Plasma Explosions', color: '#a78bfa', max: 5, baseCost: 75, desc: 'Trigger AoE plasma blasts' },
-      { id: 'radiation', branch: 'elemental', name: 'Radiation Damage', color: '#a78bfa', max: 5, baseCost: 70, desc: 'Aura deals radiation damage nearby' },
-      { id: 'multi_elem', branch: 'elemental', name: 'Multi-Element Chance', color: '#a78bfa', max: 5, baseCost: 85, desc: 'Chance to apply multiple elements' },
-      { id: 'elem_combo', branch: 'elemental', name: 'Elemental Combos', color: '#a78bfa', max: 5, baseCost: 95, desc: 'Bonus damage for combined elements' },
-      { id: 'shatter', branch: 'elemental', name: 'Frozen Shatter', color: '#a78bfa', max: 4, baseCost: 90, desc: 'Enemies explode when frozen and killed' },
-      { id: 'spread_fire', branch: 'elemental', name: 'Wildfire Spread', color: '#a78bfa', max: 4, baseCost: 85, desc: 'Burning enemies spread fire nearby' },
-
-      // 4. Defence
-      { id: 'hp', branch: 'defence', name: 'Maximum Health', color: '#4ade80', max: 10, baseCost: 25, desc: '+20 Max HP / rank' },
-      { id: 'armour', branch: 'defence', name: 'Armour', color: '#4ade80', max: 8, baseCost: 35, desc: 'Flat reduction to incoming damage' },
-      { id: 'dmg_red', branch: 'defence', name: 'Damage Reduction', color: '#4ade80', max: 6, baseCost: 50, desc: '+5% Damage reduction / rank' },
-      { id: 'regen', branch: 'defence', name: 'Regeneration', color: '#4ade80', max: 6, baseCost: 45, desc: 'Restore HP per second' },
-      { id: 'shield_cap', branch: 'defence', name: 'Shield Capacity', color: '#4ade80', max: 6, baseCost: 55, desc: '+20 Energy shield capacity' },
-      { id: 'shield_rech', branch: 'defence', name: 'Shield Recharge', color: '#4ade80', max: 5, baseCost: 50, desc: '+18% Shield recharge speed' },
-      { id: 'dodge', branch: 'defence', name: 'Dodge Chance', color: '#4ade80', max: 5, baseCost: 65, desc: '+5% Chance to dodge hits' },
-      { id: 'reflect', branch: 'defence', name: 'Reflect Projectiles', color: '#4ade80', max: 4, baseCost: 75, desc: 'Reflect incoming projectiles back' },
-      { id: 'crowd_res', branch: 'defence', name: 'Surrounded Guard', color: '#4ade80', max: 5, baseCost: 60, desc: 'Damage resistance when surrounded' },
-      { id: 'invuln', branch: 'defence', name: 'Emergency Invuln', color: '#4ade80', max: 4, baseCost: 80, desc: 'Temporary invulnerability after damage' },
-
-      // 5. Mobility
-      { id: 'move', branch: 'mobility', name: 'Movement Speed', color: '#22d3ee', max: 8, baseCost: 30, desc: '+6% Move speed / rank' },
-      { id: 'sprint', branch: 'mobility', name: 'Sprint Speed', color: '#22d3ee', max: 5, baseCost: 40, desc: '+10% Speed while moving steadily' },
-      { id: 'dash_dist', branch: 'mobility', name: 'Dash Distance', color: '#22d3ee', max: 5, baseCost: 45, desc: '+15% Dash distance' },
-      { id: 'dash_cd', branch: 'mobility', name: 'Dash Cooldown', color: '#22d3ee', max: 5, baseCost: 50, desc: '-12% Dash cooldown' },
-      { id: 'dash_charges', branch: 'mobility', name: 'Dash Charges', color: '#22d3ee', max: 3, baseCost: 75, desc: '+1 Additional dash charge' },
-      { id: 'move_dmg', branch: 'mobility', name: 'Momentum Fire', color: '#22d3ee', max: 5, baseCost: 60, desc: '+8% Damage while moving' },
-      { id: 'exp_trail', branch: 'mobility', name: 'Explosive Trails', color: '#22d3ee', max: 5, baseCost: 75, desc: 'Leave explosive mines while moving' },
-      { id: 'dash_dmg', branch: 'mobility', name: 'Dash Impact', color: '#22d3ee', max: 5, baseCost: 65, desc: 'Enemies hit by dashes take damage' },
-      { id: 'dodge_dmg', branch: 'mobility', name: 'Counter Strike', color: '#22d3ee', max: 5, baseCost: 70, desc: 'Increased damage after dodging' },
-
-      // 6. Companions & Drones
-      { id: 'drone_atk', branch: 'drones', name: 'Attack Drone', color: '#60a5fa', max: 5, baseCost: 70, desc: 'Orbiting drone fires at enemies' },
-      { id: 'drone_heal', branch: 'drones', name: 'Healing Drone', color: '#60a5fa', max: 4, baseCost: 75, desc: 'Drone periodically restores HP' },
-      { id: 'drone_shield', branch: 'drones', name: 'Shield Drone', color: '#60a5fa', max: 4, baseCost: 75, desc: 'Drone boosts shield recharge' },
-      { id: 'drone_exp', branch: 'drones', name: 'Explosive Drone', color: '#60a5fa', max: 4, baseCost: 85, desc: 'Drone launches mini rockets' },
-      { id: 'drone_lit', branch: 'drones', name: 'Lightning Drone', color: '#60a5fa', max: 4, baseCost: 85, desc: 'Drone zaps nearby enemies' },
-      { id: 'drone_spd', branch: 'drones', name: 'Drone Attack Speed', color: '#60a5fa', max: 5, baseCost: 60, desc: '+15% Drone fire rate' },
-      { id: 'drone_slots', branch: 'drones', name: 'Extra Drone Slots', color: '#60a5fa', max: 3, baseCost: 110, desc: '+1 Additional drone slot' },
-      { id: 'drone_inherit', branch: 'drones', name: 'Shared Optics', color: '#60a5fa', max: 5, baseCost: 90, desc: 'Drones inherit player damage bonuses' },
-      { id: 'drone_evolve', branch: 'drones', name: 'Drone Evolution', color: '#60a5fa', max: 3, baseCost: 120, desc: 'Drones evolve stronger after kills' },
-      { id: 'drone_swarm', branch: 'drones', name: 'Drone Swarm Ult', color: '#60a5fa', max: 3, baseCost: 150, desc: 'Periodically unleashes a swarm burst' },
-
-      // 7. Abilities
-      { id: 'ab_orbital', branch: 'abilities', name: 'Orbital Strikes', color: '#f43f5e', max: 5, baseCost: 90, desc: 'Call down laser strikes periodically' },
-      { id: 'ab_meteor', branch: 'abilities', name: 'Meteor Showers', color: '#f43f5e', max: 5, baseCost: 95, desc: 'Rain fiery meteors on enemies' },
-      { id: 'ab_storm', branch: 'abilities', name: 'Lightning Storms', color: '#f43f5e', max: 5, baseCost: 95, desc: 'Strike random groups with lightning' },
-      { id: 'ab_blackhole', branch: 'abilities', name: 'Black Holes', color: '#f43f5e', max: 4, baseCost: 120, desc: 'Pull enemies into a vortex' },
-      { id: 'ab_turret', branch: 'abilities', name: 'Automated Turrets', color: '#f43f5e', max: 4, baseCost: 90, desc: 'Deploy auto-firing turrets' },
-      { id: 'ab_mines', branch: 'abilities', name: 'Landmines', color: '#f43f5e', max: 5, baseCost: 70, desc: 'Drop proximity mines on cooldown' },
-      { id: 'ab_emp', branch: 'abilities', name: 'EMP Blasts', color: '#f43f5e', max: 4, baseCost: 85, desc: 'Stun and weaken nearby enemies' },
-      { id: 'ab_shock', branch: 'abilities', name: 'Shockwaves', color: '#f43f5e', max: 5, baseCost: 75, desc: 'Push enemies back with a radial wave' },
-      { id: 'ab_frenzy', branch: 'abilities', name: 'Attack Speed Frenzy', color: '#f43f5e', max: 4, baseCost: 90, desc: 'Temporary rapid-fire overdrive' },
-      { id: 'ab_ult', branch: 'abilities', name: 'Screen-Clearing Ult', color: '#f43f5e', max: 3, baseCost: 160, desc: 'Massive supernova wave on timer' },
-
-      // 8. Soul Harvesting
-      { id: 'xp_gain', branch: 'soul', name: 'More XP per Kill', color: '#c084fc', max: 8, baseCost: 30, desc: '+15% XP gained from kills' },
-      { id: 'xp_radius', branch: 'soul', name: 'XP Collection Radius', color: '#c084fc', max: 8, baseCost: 25, desc: '+25px Pickup magnet radius' },
-      { id: 'xp_elite', branch: 'soul', name: 'Elite XP Bonus', color: '#c084fc', max: 5, baseCost: 50, desc: '+25% Bonus XP from elites & bosses' },
-      { id: 'heal_kill', branch: 'soul', name: 'Heal on Kill', color: '#c084fc', max: 6, baseCost: 55, desc: 'Restore HP on enemy kills' },
-      { id: 'kill_streak', branch: 'soul', name: 'Kill Streak Power', color: '#c084fc', max: 5, baseCost: 70, desc: 'Damage increases with kill streak' },
-      { id: 'soul_exp', branch: 'soul', name: 'Soul Explosions', color: '#c084fc', max: 5, baseCost: 80, desc: 'Souls create explosions on pickup' },
-      { id: 'boss_buff', branch: 'soul', name: 'Boss Trophy Buff', color: '#c084fc', max: 4, baseCost: 85, desc: 'Gain temporary buffs after boss kills' },
-      { id: 'xp_dup', branch: 'soul', name: 'XP Duplication', color: '#c084fc', max: 5, baseCost: 75, desc: 'Chance to duplicate XP drops' },
-
-      // 9. Loot & Economy
-      { id: 'shard', branch: 'economy', name: 'Increased Coin/Shard Drops', color: '#fbbf24', max: 10, baseCost: 35, desc: '+15% Echo Shards per rank' },
-      { id: 'loot_rarity', branch: 'economy', name: 'Better Loot Rarity', color: '#fbbf24', max: 6, baseCost: 60, desc: 'Higher Rare/Epic/Legendary odds' },
-      { id: 'more_choices', branch: 'economy', name: 'More Upgrade Choices', color: '#fbbf24', max: 2, baseCost: 110, desc: '+1 Card choice on level-up' },
-      { id: 'reroll', branch: 'economy', name: 'Reroll Choices', color: '#fbbf24', max: 4, baseCost: 55, desc: '+1 Reroll per level-up' },
-      { id: 'free_upg', branch: 'economy', name: 'Free Upgrades', color: '#fbbf24', max: 3, baseCost: 120, desc: 'Chance for bonus free upgrade card' },
-      { id: 'boss_reward', branch: 'economy', name: 'Bonus Boss Rewards', color: '#fbbf24', max: 5, baseCost: 85, desc: '+25% Bonus rewards from bosses' },
-      { id: 'double_drop', branch: 'economy', name: 'Double Drops', color: '#fbbf24', max: 5, baseCost: 90, desc: 'Chance for enemies to drop double' },
-      { id: 'chest_bonus', branch: 'economy', name: 'Chest Rewards', color: '#fbbf24', max: 5, baseCost: 75, desc: '+20% Increased chest rewards' },
-      { id: 'item_slots', branch: 'economy', name: 'Extra Item Slots', color: '#fbbf24', max: 3, baseCost: 115, desc: 'Unlock additional item/clone slots' },
-
-      // 10. Enemy Manipulation
-      { id: 'enemy_slow', branch: 'manipulation', name: 'Slower Enemies', color: '#fb7185', max: 6, baseCost: 45, desc: '-6% Enemy movement speed' },
-      { id: 'enemy_weak', branch: 'manipulation', name: 'Weakened Armour', color: '#fb7185', max: 5, baseCost: 50, desc: 'Enemies take +8% bonus damage' },
-      { id: 'elite_dmg', branch: 'manipulation', name: 'Elite Hunter', color: '#fb7185', max: 5, baseCost: 60, desc: '+15% Increased damage to elites' },
-      { id: 'spawn_dmg', branch: 'manipulation', name: 'Spawn Ambush', color: '#fb7185', max: 4, baseCost: 70, desc: 'Enemies take damage when spawning' },
-      { id: 'death_exp', branch: 'manipulation', name: 'Death Explosion', color: '#fb7185', max: 5, baseCost: 80, desc: 'Enemies explode on death' },
-      { id: 'shared_dmg', branch: 'manipulation', name: 'Damage Link', color: '#fb7185', max: 4, baseCost: 90, desc: 'Nearby enemies receive shared damage' },
-      { id: 'boss_dmg', branch: 'manipulation', name: 'Boss Slayer', color: '#fb7185', max: 6, baseCost: 70, desc: '+12% Increased boss damage' },
-      { id: 'convert_ally', branch: 'manipulation', name: 'Mind Control', color: '#fb7185', max: 4, baseCost: 110, desc: 'Chance to convert enemies into allies' },
-
-      // 11. Risk & Reward
-      { id: 'low_hp_dmg', branch: 'risk', name: 'Berserker Spirit', color: '#ef4444', max: 5, baseCost: 60, desc: 'Deal more damage at low health' },
-      { id: 'trade_hp', branch: 'risk', name: 'Blood Pact', color: '#ef4444', max: 5, baseCost: 65, desc: 'Trade max health for huge damage' },
-      { id: 'glass_cannon', branch: 'risk', name: 'Glass Cannon', color: '#ef4444', max: 3, baseCost: 95, desc: 'Double damage, take increased damage' },
-      { id: 'more_enemies', branch: 'risk', name: 'Swarm Protocol', color: '#ef4444', max: 5, baseCost: 70, desc: 'More enemies spawn, more rewards' },
-      { id: 'less_hp_xp', branch: 'risk', name: 'Fragile Scholar', color: '#ef4444', max: 4, baseCost: 65, desc: 'Less health, increased XP gain' },
-      { id: 'crowd_dmg', branch: 'risk', name: 'Horde Breaker', color: '#ef4444', max: 5, baseCost: 75, desc: 'Damage increases with enemy count' },
-      { id: 'no_hit_bonus', branch: 'risk', name: 'Untouchable', color: '#ef4444', max: 5, baseCost: 85, desc: 'Gain bonuses without taking damage' },
-      { id: 'run_pact', branch: 'risk', name: 'Escalating Pact', color: '#ef4444', max: 4, baseCost: 100, desc: 'Permanent run buffs with higher risk' },
-
-      // 12. Reality Manipulation
-      { id: 'slow_time', branch: 'reality', name: 'Time Dilation', color: '#818cf8', max: 5, baseCost: 90, desc: 'Slow down time around you' },
-      { id: 'global_proj', branch: 'reality', name: 'Hyper Velocity', color: '#818cf8', max: 5, baseCost: 70, desc: 'Increase projectile speed globally' },
-      { id: 'temp_freeze', branch: 'reality', name: 'Stasis Pulse', color: '#818cf8', max: 4, baseCost: 95, desc: 'Freeze enemies temporarily' },
-      { id: 'reverse_move', branch: 'reality', name: 'Temporal Reverse', color: '#818cf8', max: 4, baseCost: 100, desc: 'Chance to reverse enemy movement' },
-      { id: 'teleport_enemy', branch: 'reality', name: 'Quantum Blink', color: '#818cf8', max: 4, baseCost: 85, desc: 'Randomly teleport nearby enemies' },
-      { id: 'dup_proj', branch: 'reality', name: 'Mirror Shots', color: '#818cf8', max: 4, baseCost: 115, desc: 'Chance to duplicate projectiles' },
-      { id: 'gravity_well', branch: 'reality', name: 'Gravity Wells', color: '#818cf8', max: 4, baseCost: 110, desc: 'Periodically pull enemies together' },
-      { id: 'reduce_cd', branch: 'reality', name: 'Chrono Haste', color: '#818cf8', max: 5, baseCost: 85, desc: '-10% Ability cooldowns / rank' },
-      { id: 'rewind_lethal', branch: 'reality', name: 'Rewind Fate', color: '#818cf8', max: 3, baseCost: 140, desc: 'Chance to rewind lethal damage' }
+      { id: 'firepower', name: 'Firepower', color: '#f97316', nodes: [
+        ['dmg', 'Bullet Damage', '💥', 10, 20, '+8% damage / rank'],
+        ['crit', 'Crit Chance', '🎯', 6, 35, '+5% crit chance / rank'],
+        ['crit_dmg', 'Crit Multiplier', '💢', 6, 40, '+15% crit damage / rank'],
+        ['mag_size', 'Extended Mag', '🧲', 6, 45, '+20% magazine size / rank'],
+        ['reload_spd', 'Quick Loader', '🔁', 6, 45, '+14% reload speed / rank'],
+        ['pierce', 'Piercing Shots', '🏹', 4, 65, '+1 pierce / rank'],
+        ['boom', 'Explosive Rounds', '💣', 5, 55, '+6% explosion chance / rank'],
+        ['tenth', 'Overdrive 10th', '🔟', 3, 80, 'Every 10th shot deals bonus dmg'],
+      ]},
+      { id: 'proj', name: 'Projectile Mastery', color: '#38bdf8', nodes: [
+        ['extra', 'Extra Projectile', '✨', 3, 95, '+1 projectile / rank'],
+        ['psize', 'Projectile Size', '🔵', 5, 35, '+12% bullet size / rank'],
+        ['pspd', 'Projectile Speed', '💨', 5, 30, '+12% bullet speed / rank'],
+        ['plife', 'Projectile Life', '⏳', 5, 30, '+15% lifetime / rank'],
+        ['homing', 'Homing Seekers', '🛰️', 3, 90, 'Bullets gently curve to targets'],
+        ['ricochet', 'Ricochet', '↪️', 3, 85, 'Bullets bounce on hit'],
+      ]},
+      { id: 'elem', name: 'Elemental Damage', color: '#a78bfa', nodes: [
+        ['burn', 'Fire & Burn', '🔥', 6, 45, 'Applies burn DoT & embers'],
+        ['ice', 'Ice & Freeze', '❄️', 5, 50, 'Slows & freezes asteroids'],
+        ['chain', 'Chain Lightning', '⚡', 5, 60, '+1 lightning arc / rank'],
+        ['poison_dmg', 'Venom DoT', '☠️', 6, 45, 'Applies poison damage over time'],
+        ['plasma', 'Plasma Burst', '🟣', 4, 70, 'Elemental hits spark plasma'],
+        ['shatter', 'Frost Shatter', '💎', 4, 75, 'Frozen kills explode'],
+      ]},
+      { id: 'def', name: 'Defence', color: '#22c55e', nodes: [
+        ['hp', 'Max Health', '❤️', 10, 25, '+20 Max HP / rank'],
+        ['armor', 'Hull Armour', '🛡️', 6, 40, '-6% damage taken / rank'],
+        ['regen', 'Nanite Regen', '💚', 6, 50, '+1.5 HP/sec / rank'],
+        ['dodge', 'Evasion', '🌀', 5, 55, '+5% dodge chance / rank'],
+        ['invuln', 'Phase Shield', '🫧', 4, 65, 'Longer invuln after hit'],
+      ]},
+      { id: 'mob', name: 'Mobility', color: '#facc15', nodes: [
+        ['move', 'Thrusters', '🚀', 8, 25, '+6% move speed / rank'],
+        ['spd', 'Overclock', '⏱️', 8, 30, '+6% fire rate / rank'],
+        ['range', 'Sensor Array', '📡', 6, 35, '+18 attack radius / rank'],
+        ['trail', 'Ion Trail', '☄️', 4, 70, 'Damage nearby foes when moving'],
+      ]},
+      { id: 'drones', name: 'Companions', color: '#2dd4bf', nodes: [
+        ['drone_atk', 'Attack Drone', '🤖', 3, 95, 'Orbiting drone fires at foes'],
+        ['drone_heal', 'Repair Drone', '🩹', 3, 90, 'Periodic hull healing'],
+        ['drone_spd', 'Drone Overclock', '⚙️', 5, 55, '+18% drone fire rate'],
+      ]},
+      { id: 'abilities', name: 'Abilities', color: '#e879f9', nodes: [
+        ['shockwave', 'EMP Shockwave', '🌊', 4, 80, 'Periodic pulsing stun wave'],
+        ['orbital', 'Orbital Strike', '🌠', 3, 100, 'Random orbital beam hits'],
+        ['frenzy', 'Fire Frenzy', '💢', 4, 75, 'Brief fire rate surges'],
+      ]},
+      { id: 'soul', name: 'Soul Harvesting', color: '#818cf8', nodes: [
+        ['xp_gain', 'XP Harvest', '🔮', 8, 30, '+12% XP gain / rank'],
+        ['magnet', 'Tractor Beam', '🧲', 6, 30, '+22 pickup radius / rank'],
+        ['heal_kill', 'Soul Siphon', '🩸', 5, 60, '+1 HP on every kill'],
+        ['streak', 'Kill Streak', '📈', 4, 75, '+dmg during rapid kills'],
+      ]},
+      { id: 'loot', name: 'Loot & Economy', color: '#fbbf24', nodes: [
+        ['shard', 'Shard Magnet', '💎', 8, 35, '+15% Echo Shards / rank'],
+        ['reroll', 'Fate Reroll', '🎲', 3, 60, '+1 Reroll per Level-Up'],
+        ['chest_rate', 'Crate Scanner', '📦', 5, 55, '+18% supply crate spawn rate'],
+        ['rarity', 'Lucky Drops', '🍀', 5, 65, 'Better Level-Up rarity odds'],
+      ]},
+      { id: 'enemy', name: 'Enemy Control', color: '#fb7185', nodes: [
+        ['slow_aura', 'Gravity Drag', '🐢', 5, 50, 'Slows nearby enemies'],
+        ['boss_dmg', 'UFO Slayer', '🛸', 5, 60, '+12% damage vs bosses'],
+        ['death_boom', 'Unstable Core', '💥', 4, 70, 'Enemies explode on death'],
+      ]},
+      { id: 'risk', name: 'Risk & Reward', color: '#ef4444', nodes: [
+        ['berserk', 'Low-HP Fury', '😡', 5, 55, 'Up to +40% dmg at low HP'],
+        ['glass', 'Glass Cannon', '⚗️', 3, 85, '+25% dmg, +10% dmg taken'],
+        ['horde', 'Swarm Bonus', '👾', 4, 65, '+shards per extra enemy'],
+      ]},
+      { id: 'reality', name: 'Reality', color: '#06b6d4', nodes: [
+        ['time_slow', 'Time Dilation', '⌛', 4, 75, 'Slows enemy projectiles'],
+        ['dup_shot', 'Echo Duplicate', '🪞', 3, 95, 'Chance to duplicate shots'],
+        ['rewind', 'Rewind Fate', '⏪', 2, 140, 'Chance to survive lethal hit'],
+      ]}
     ];
 
     // --- 10 PRESTIGE TREE BRANCHES ---
     const PRESTIGE_BRANCHES = [
-      { id: 'ascension', name: 'Ascension', icon: '✨', color: '#fbbf24' },
-      { id: 'cosmic', name: 'Cosmic Evolution', icon: '🌌', color: '#38bdf8' },
-      { id: 'ancient', name: 'Ancient Technology', icon: '⚙️', color: '#60a5fa' },
-      { id: 'soul_m', name: 'Soul Mastery', icon: '💀', color: '#c084fc' },
-      { id: 'wealth', name: 'Wealth', icon: '💰', color: '#4ade80' },
-      { id: 'forbidden', name: 'Forbidden Power', icon: '☠️', color: '#f43f5e' },
-      { id: 'simulation', name: 'Simulation Control', icon: '🕹️', color: '#22d3ee' },
-      { id: 'rebirth', name: 'Rebirth', icon: '🔄', color: '#fb923c' },
-      { id: 'dimensions', name: 'Dimensions', icon: '🌀', color: '#818cf8' },
-      { id: 'godhood', name: 'Godhood', icon: '👑', color: '#fde047' }
+      { id: 'asc', name: 'Ascension', color: '#fbbf24', nodes: [
+        ['p_dmg', 'Astral Might', '🌟', 10, 1, '+15% Permanent Damage'],
+        ['p_hp', 'Titan Hull', '💛', 8, 1, '+20% Permanent Max HP'],
+        ['p_start_lvl', 'Born Ready', '🆙', 5, 2, '+1 Starting Level'],
+        ['p_crit', 'Solar Precision', '☀️', 6, 1, '+4% Permanent Crit Chance'],
+      ]},
+      { id: 'cos', name: 'Cosmic Evolution', color: '#a78bfa', nodes: [
+        ['p_elem', 'Prismatic Core', '🌈', 5, 2, '+15% Elemental Damage'],
+        ['p_dual', 'Dual Wield Core', '⚔️', 1, 5, 'Carry a bonus weapon clone'],
+      ]},
+      { id: 'tech', name: 'Ancient Tech', color: '#38bdf8', nodes: [
+        ['p_spd', 'Chrono Trigger', '⚡', 10, 1, '+10% Permanent Fire Rate'],
+        ['p_drone', 'Drone Bay', '🛸', 3, 3, 'Start run with attack drone'],
+      ]},
+      { id: 'soul_m', name: 'Soul Mastery', color: '#818cf8', nodes: [
+        ['p_xp', 'Infinite Wisdom', '📚', 8, 1, '+20% Permanent XP Gain'],
+        ['p_soul_dmg', 'Soul Surge', '👻', 5, 2, '+10% damage per prestige'],
+      ]},
+      { id: 'wealth', name: 'Wealth', color: '#facc15', nodes: [
+        ['p_shards', 'Gilded Void', '💰', 8, 1, '+25% Permanent Shards'],
+        ['p_chest_rate', 'Satellite Scanner', '📡', 5, 2, '+20% Crate Spawn Chance'],
+      ]},
+      { id: 'forb', name: 'Forbidden Power', color: '#ef4444', nodes: [
+        ['p_curse_dmg', 'Void Pact', '🩸', 5, 2, '+30% dmg, enemies +15% HP'],
+        ['p_boom', 'Nova Curse', '☢️', 4, 2, 'Bigger explosions on hit'],
+      ]},
+      { id: 'sim', name: 'Simulation', color: '#2dd4bf', nodes: [
+        ['p_spawn', 'Overdrive Wave', '🌊', 5, 2, '+20% enemies & +30% rewards'],
+        ['p_move', 'Warp Boots', '👢', 5, 1, '+8% Permanent Move Speed'],
+      ]},
+      { id: 'rebirth', name: 'Rebirth', color: '#4ade80', nodes: [
+        ['p_keep_hp', 'Phoenix Core', '🔥', 3, 3, 'Auto-revive once per run'],
+      ]},
+      { id: 'dim', name: 'Dimensions', color: '#e879f9', nodes: [
+        ['p_tok', 'Token Rift', '🪙', 5, 3, '+1 bonus token per boss kill'],
+      ]},
+      { id: 'god', name: 'Godhood', color: '#fde047', nodes: [
+        ['p_god', 'Omnipotence', '👑', 5, 4, '+25% global dmg, HP & XP'],
+      ]}
     ];
 
-    const PRESTIGE_SKILLS = [
-      { id: 'p_dmg', branch: 'ascension', name: 'Permanent Damage', max: 10, cost: 1, desc: '+15% Permanent damage multiplier' },
-      { id: 'p_hp', branch: 'ascension', name: 'Permanent Health', max: 10, cost: 1, desc: '+15% Permanent health multiplier' },
-      { id: 'p_start_lvl', branch: 'ascension', name: 'Starting Level', max: 5, cost: 2, desc: '+1 Starting level per rank' },
-      { id: 'p_choices', branch: 'ascension', name: 'Extra Choices', max: 2, cost: 3, desc: '+1 Upgrade choice on level-up' },
-      { id: 'p_crit', branch: 'ascension', name: 'Permanent Crit', max: 8, cost: 1, desc: '+4% Permanent critical chance' },
-      { id: 'p_currency', branch: 'ascension', name: 'Prestige Currency', max: 5, cost: 2, desc: '+1 Bonus token on boss kills' },
+    function buildRadialLayout(branches, isPrestige) {
+      const nodes = [];
+      const count = branches.length;
+      const cx = 1000, cy = 1000;
+      branches.forEach((b, bi) => {
+        const baseAngle = (bi / count) * Math.PI * 2 - Math.PI / 2;
+        const spread = (Math.PI * 2) / count * 0.42;
+        let prevId = null;
+        b.nodes.forEach((n, ni) => {
+          const [id, name, icon, max, cost, desc] = n;
+          const ring = 175 + ni * 88;
+          const sideOffset = ni === 0 ? 0 : ((ni % 2 === 0 ? 1 : -1) * Math.min(spread, 0.16));
+          const ang = baseAngle + sideOffset;
+          nodes.push({
+            id, name, icon, max, baseCost: cost, desc,
+            branch: b.name, color: b.color, isPrestige,
+            req: prevId,
+            x: cx + Math.cos(ang) * ring,
+            y: cy + Math.sin(ang) * ring
+          });
+          prevId = id;
+        });
+      });
+      return nodes;
+    }
 
-      { id: 'p_new_elem', branch: 'cosmic', name: 'New Elements', max: 5, cost: 2, desc: 'Boosts elemental proc chances' },
-      { id: 'p_new_wep', branch: 'cosmic', name: 'Weapon Types', max: 4, cost: 2, desc: '+12% Weapon base damage' },
-      { id: 'p_new_enemy', branch: 'cosmic', name: 'Enemy Classes', max: 5, cost: 2, desc: 'Stronger foes, +20% shard drops' },
-      { id: 'p_new_boss', branch: 'cosmic', name: 'Boss Encounters', max: 5, cost: 3, desc: '+25% Boss reward multiplier' },
-      { id: 'p_evo_paths', branch: 'cosmic', name: 'Evolution Paths', max: 5, cost: 3, desc: '+15% Rare/Epic upgrade odds' },
-      { id: 'p_maps', branch: 'cosmic', name: 'Map Environments', max: 3, cost: 2, desc: 'Unlocks deep cosmic sector tints' },
-
-      { id: 'p_drone_slot', branch: 'ancient', name: 'Drone Slots', max: 3, cost: 3, desc: '+1 Permanent weapon clone/drone' },
-      { id: 'p_dual', branch: 'ancient', name: 'Starting Weapons', max: 1, cost: 4, desc: 'Carry a bonus cloned weapon every run' },
-      { id: 'p_turret', branch: 'ancient', name: 'Auto Turrets', max: 5, cost: 2, desc: '+12% Attack range & turret rate' },
-      { id: 'p_targeting', branch: 'ancient', name: 'Advanced Targeting', max: 5, cost: 2, desc: '+10% Crit multiplier & proj speed' },
-      { id: 'p_exp_mod', branch: 'ancient', name: 'Experimental Mods', max: 5, cost: 3, desc: '+10% Explosion chance on hit' },
-      { id: 'p_wep_evo', branch: 'ancient', name: 'Weapon Evolution', max: 3, cost: 4, desc: '+20% All weapon damage' },
-
-      { id: 'p_xp', branch: 'soul_m', name: 'Permanent XP', max: 10, cost: 1, desc: '+20% Permanent XP multiplier' },
-      { id: 'p_soul_drop', branch: 'soul_m', name: 'Soul Drops', max: 5, cost: 2, desc: '+15% Extra XP gem drops' },
-      { id: 'p_soul_ab', branch: 'soul_m', name: 'Soul Abilities', max: 5, cost: 2, desc: 'Heal +2 HP on every kill' },
-      { id: 'p_streak', branch: 'soul_m', name: 'Kill Streak Bonus', max: 5, cost: 2, desc: '+10% Damage per streak tier' },
-      { id: 'p_soul_conv', branch: 'soul_m', name: 'Soul Conversion', max: 5, cost: 3, desc: 'Convert kills into extra shards' },
-
-      { id: 'p_coin', branch: 'wealth', name: 'Coin Multiplier', max: 10, cost: 1, desc: '+20% Permanent shard/coin drops' },
-      { id: 'p_shop_inv', branch: 'wealth', name: 'Shop Inventory', max: 5, cost: 2, desc: 'Boosts upgrade rarity weight' },
-      { id: 'p_cheaper', branch: 'wealth', name: 'Cheaper Upgrades', max: 5, cost: 2, desc: '-8% Skill tree shard cost' },
-      { id: 'p_start_coins', branch: 'wealth', name: 'Starting Coins', max: 5, cost: 1, desc: '+50 Starting shards each run' },
-      { id: 'p_reroll', branch: 'wealth', name: 'Shop Refreshes', max: 4, cost: 2, desc: '+1 Permanent level-up reroll' },
-      { id: 'p_merchants', branch: 'wealth', name: 'Rare Merchants', max: 3, cost: 3, desc: '+15% Boss token/chest bonus' },
-
-      { id: 'p_massive_dmg', branch: 'forbidden', name: 'Massive Damage', max: 5, cost: 3, desc: '+30% Raw damage bonus' },
-      { id: 'p_curses', branch: 'forbidden', name: 'Powerful Curses', max: 5, cost: 2, desc: '+15% Damage, +10% enemy speed' },
-      { id: 'p_sac_hp', branch: 'forbidden', name: 'Blood Sacrifice', max: 5, cost: 2, desc: '-5% Max HP, +25% permanent damage' },
-      { id: 'p_corrupt', branch: 'forbidden', name: 'Corrupted Upgrades', max: 4, cost: 3, desc: '+10% Crit chance & explosion' },
-      { id: 'p_mutations', branch: 'forbidden', name: 'Mutations', max: 4, cost: 3, desc: '+15% Fire rate & proj size' },
-      { id: 'p_secret_ab', branch: 'forbidden', name: 'Secret Abilities', max: 3, cost: 4, desc: 'Rewind lethal hits more often' },
-
-      { id: 'p_spawn', branch: 'simulation', name: 'Spawn Rate', max: 5, cost: 2, desc: '+12% Faster enemy spawns & rewards' },
-      { id: 'p_diff', branch: 'simulation', name: 'Enemy Difficulty', max: 5, cost: 2, desc: '+10% Stronger enemies, +25% XP' },
-      { id: 'p_rewards', branch: 'simulation', name: 'Increase Rewards', max: 5, cost: 2, desc: '+20% All run rewards' },
-      { id: 'p_wave_mod', branch: 'simulation', name: 'Wave Modifiers', max: 4, cost: 2, desc: '+15% Move speed & pickup range' },
-      { id: 'p_custom_diff', branch: 'simulation', name: 'Custom Difficulty', max: 3, cost: 3, desc: '+15% Boss & elite damage' },
-      { id: 'p_endless', branch: 'simulation', name: 'Endless Boost', max: 5, cost: 3, desc: '+10% Global stat scaling / rank' },
-
-      { id: 'p_keep_upg', branch: 'rebirth', name: 'Keep Upgrades', max: 3, cost: 3, desc: 'Retain +1 bonus projectile every run' },
-      { id: 'p_retain_lvl', branch: 'rebirth', name: 'Retain Levels', max: 5, cost: 2, desc: 'Start with +1 bonus level' },
-      { id: 'p_rand_ab', branch: 'rebirth', name: 'Random Abilities', max: 4, cost: 2, desc: '+1 Chain lightning from start' },
-      { id: 'p_pres_evo', branch: 'rebirth', name: 'Preserve Evolutions', max: 3, cost: 4, desc: '+15% Permanent weapon mastery' },
-      { id: 'p_start_bonus', branch: 'rebirth', name: 'Starting Bonuses', max: 5, cost: 2, desc: '+15 Max HP & +8% Move speed' },
-
-      { id: 'p_alt_uni', branch: 'dimensions', name: 'Alternate Universes', max: 4, cost: 3, desc: '+10% Global multiplier' },
-      { id: 'p_enemy_beh', branch: 'dimensions', name: 'Enemy Behaviours', max: 4, cost: 2, desc: '-5% Enemy movement speed' },
-      { id: 'p_game_modes', branch: 'dimensions', name: 'New Game Modes', max: 3, cost: 3, desc: '+10% Faster round progression' },
-      { id: 'p_upg_pools', branch: 'dimensions', name: 'Upgrade Pools', max: 4, cost: 2, desc: 'Better upgrade rarity rolls' },
-      { id: 'p_alt_boss', branch: 'dimensions', name: 'Alternate Bosses', max: 4, cost: 3, desc: '+20% Boss shard bonus' },
-      { id: 'p_dim_rew', branch: 'dimensions', name: 'Dimension Rewards', max: 5, cost: 2, desc: '+18% Shard multiplier' },
-
-      { id: 'p_ult_nodes', branch: 'godhood', name: 'Ultimate Nodes', max: 3, cost: 5, desc: '+25% Damage & fire rate' },
-      { id: 'p_overlimit', branch: 'godhood', name: 'Beyond Limits', max: 5, cost: 4, desc: '+15% Crit & projectile pierce' },
-      { id: 'p_global_mult', branch: 'godhood', name: 'Global Multipliers', max: 10, cost: 4, desc: '+20% ALL stats globally' },
-      { id: 'p_unique_pass', branch: 'godhood', name: 'Unique Passives', max: 3, cost: 5, desc: '+4 HP regen/s & +8% dodge' },
-      { id: 'p_rare_upg', branch: 'godhood', name: 'Mythic Upgrades', max: 3, cost: 5, desc: 'Massive boost to Legendary drops' },
-      { id: 'p_layer2', branch: 'godhood', name: 'Second Prestige', max: 1, cost: 10, desc: 'Unlocks Transcendence power (+50% ALL)' }
-    ];
+    const SKILL_NODES = buildRadialLayout(SKILL_BRANCHES, false);
+    const PRESTIGE_NODES = buildRadialLayout(PRESTIGE_BRANCHES, true);
 
     const CHARACTERS = [
       { id: 'nova', name: 'Nova Vanguard', cost: 0, color: '#7c3aed', accent: '#38bdf8', desc: 'Balanced chibi space explorer.' },
@@ -661,88 +476,157 @@
     ];
 
     const WEAPONS = [
-      { id: 'machine_pistol', name: 'Machine Pistol', cost: 0, dmg: 12, rate: 0.42, speed: 520, color: '#38bdf8', type: 'gun' },
-      { id: 'dual_pistols', name: 'Dual Pistols', cost: 120, dmg: 11, rate: 0.36, speed: 540, color: '#60a5fa', type: 'gun', extra: 1 },
-      { id: 'crossbow', name: 'Crossbow', cost: 200, dmg: 26, rate: 0.72, speed: 620, color: '#fbbf24', type: 'crossbow', pierce: 1 },
-      { id: 'poison_dagger', name: 'Poison Dagger', cost: 300, dmg: 18, rate: 0.34, speed: 0, color: '#4ade80', type: 'melee', poison: true },
-      { id: 'shurikens', name: 'Shurikens', cost: 420, dmg: 16, rate: 0.40, speed: 560, color: '#e2e8f0', type: 'shuriken', pierce: 1 },
-      { id: 'rifle', name: 'Rifle', cost: 550, dmg: 28, rate: 0.58, speed: 700, color: '#93c5fd', type: 'gun' },
-      { id: 'burst_rifle', name: 'Burst Rifle', cost: 700, dmg: 17, rate: 0.45, speed: 680, color: '#38bdf8', type: 'gun', extra: 2 },
-      { id: 'machine_gun', name: 'Machine Gun', cost: 900, dmg: 14, rate: 0.19, speed: 620, color: '#fde047', type: 'gun' },
-      { id: 'flamethrower', name: 'Flamethrower', cost: 1150, dmg: 9, rate: 0.14, speed: 300, color: '#f97316', type: 'flame', fire: true },
-      { id: 'fire_orb', name: 'Fire Orb Throw', cost: 1450, dmg: 34, rate: 0.78, speed: 400, color: '#fb923c', type: 'orb', fire: true },
-      { id: 'arc_thrower', name: 'Arc Thrower', cost: 1800, dmg: 20, rate: 0.44, speed: 0, color: '#a78bfa', type: 'lightning', chain: 2 },
-      { id: 'lightning_hands', name: 'Lightning Hands', cost: 2200, dmg: 26, rate: 0.38, speed: 0, color: '#c4b5fd', type: 'lightning', chain: 3 },
-      { id: 'cannon', name: 'Cannon', cost: 2650, dmg: 58, rate: 1.05, speed: 420, color: '#94a3b8', type: 'cannon', boom: 0.35 },
-      { id: 'laser_rifle', name: 'Laser Rifle', cost: 3200, dmg: 32, rate: 0.30, speed: 950, color: '#f43f5e', type: 'laser', pierce: 2 },
-      { id: 'samurai', name: 'Samurai Blade', cost: 3800, dmg: 44, rate: 0.48, speed: 0, color: '#e0f2fe', type: 'melee' },
-      { id: 'laser_sword', name: 'Laser Sword', cost: 4800, dmg: 60, rate: 0.42, speed: 0, color: '#38bdf8', type: 'melee' }
+      { id: 'machine_pistol', name: 'Machine Pistol', cost: 0, dmg: 12, rate: 0.42, speed: 520, mag: 9, reload: 1.15, color: '#38bdf8', type: 'gun' },
+      { id: 'dual_pistols', name: 'Dual Pistols', cost: 120, dmg: 11, rate: 0.36, speed: 540, mag: 18, reload: 1.45, color: '#60a5fa', type: 'gun', extra: 1 },
+      { id: 'crossbow', name: 'Crossbow', cost: 200, dmg: 26, rate: 0.72, speed: 620, mag: 6, reload: 1.35, color: '#fbbf24', type: 'crossbow', pierce: 1 },
+      { id: 'poison_dagger', name: 'Poison Dagger', cost: 300, dmg: 18, rate: 0.34, speed: 0, mag: Infinity, reload: 0, color: '#4ade80', type: 'melee', poison: true },
+      { id: 'shurikens', name: 'Shurikens', cost: 420, dmg: 16, rate: 0.40, speed: 560, mag: 15, reload: 1.0, color: '#e2e8f0', type: 'shuriken', pierce: 1 },
+      { id: 'rifle', name: 'Rifle', cost: 550, dmg: 28, rate: 0.58, speed: 700, mag: 24, reload: 1.65, color: '#93c5fd', type: 'gun' },
+      { id: 'burst_rifle', name: 'Burst Rifle', cost: 700, dmg: 17, rate: 0.46, speed: 720, mag: 30, reload: 1.75, burst: 3, color: '#38bdf8', type: 'gun' },
+      { id: 'machine_gun', name: 'Machine Gun', cost: 900, dmg: 14, rate: 0.19, speed: 620, mag: 50, reload: 2.2, color: '#fde047', type: 'gun' },
+      { id: 'flamethrower', name: 'Flamethrower', cost: 1150, dmg: 9, rate: 0.14, speed: 300, mag: 40, reload: 1.85, color: '#f97316', type: 'flame', fire: true },
+      { id: 'fire_orb', name: 'Fire Orb Throw', cost: 1450, dmg: 34, rate: 0.78, speed: 400, mag: 8, reload: 1.5, color: '#fb923c', type: 'orb', fire: true },
+      { id: 'arc_thrower', name: 'Arc Thrower', cost: 1800, dmg: 20, rate: 0.44, speed: 0, mag: 12, reload: 1.4, color: '#a78bfa', type: 'lightning', chain: 2 },
+      { id: 'lightning_hands', name: 'Lightning Hands', cost: 2200, dmg: 26, rate: 0.38, speed: 0, mag: 16, reload: 1.35, color: '#c4b5fd', type: 'lightning', chain: 3 },
+      { id: 'samurai', name: 'Samurai Blade', cost: 2600, dmg: 44, rate: 0.38, speed: 0, mag: Infinity, reload: 0, color: '#38bdf8', type: 'melee' },
+      { id: 'laser_sword', name: 'Laser Sword', cost: 3200, dmg: 60, rate: 0.32, speed: 0, mag: Infinity, reload: 0, color: '#f43f5e', type: 'melee' },
+      { id: 'cannon', name: 'Plasma Cannon', cost: 3800, dmg: 78, rate: 0.92, speed: 420, mag: 5, reload: 1.8, color: '#fbbf24', type: 'cannon', pierce: 2 },
+      { id: 'laser', name: 'Laser Rifle', cost: 4500, dmg: 48, rate: 0.36, speed: 880, mag: 20, reload: 1.6, color: '#f43f5e', type: 'laser', pierce: 3 }
     ];
 
     const RARITIES = [
       { name: 'Common', color: '#94a3b8', cls: 'rarity-common', weight: 52, mult: 1.0 },
-      { name: 'Uncommon', color: '#4ade80', cls: 'rarity-uncommon', weight: 28, mult: 1.35 },
-      { name: 'Rare', color: '#38bdf8', cls: 'rarity-rare', weight: 13, mult: 1.65 },
-      { name: 'Epic', color: '#c084fc', cls: 'rarity-epic', weight: 5, mult: 2.0 },
-      { name: 'Legendary', color: '#fbbf24', cls: 'rarity-legendary', weight: 2, mult: 2.5 }
+      { name: 'Uncommon', color: '#4ade80', cls: 'rarity-uncommon', weight: 26, mult: 1.3 },
+      { name: 'Rare', color: '#38bdf8', cls: 'rarity-rare', weight: 14, mult: 1.65 },
+      { name: 'Epic', color: '#c084fc', cls: 'rarity-epic', weight: 6, mult: 2.1 },
+      { name: 'Legendary', color: '#fbbf24', cls: 'rarity-legendary', weight: 2, mult: 2.8 }
     ];
 
     const IN_RUN_UPGRADES = [
-      { id: 'dmg', name: 'Power Shot', label: m => `+${Math.round(15 * m)}% Damage`, apply: (r, m) => r.dmgMult += 0.15 * m },
-      { id: 'rate', name: 'Rapid Trigger', label: m => `+${Math.round(12 * m)}% Fire Rate`, apply: (r, m) => r.rateMult += 0.12 * m },
-      { id: 'range', name: 'Sensor Range', label: m => `+${Math.round(25 * m)} Attack Radius`, apply: (r, m) => r.attackRange += Math.round(25 * m) },
-      { id: 'crit', name: 'Eagle Eye', label: m => `+${Math.round(6 * m)}% Crit Chance`, apply: (r, m) => r.crit += 0.06 * m },
-      { id: 'multi', name: 'Multishot', label: m => `+${Math.max(1, Math.round(m * 0.7))} Extra Projectile`, apply: (r, m) => r.extraShots += Math.max(1, Math.round(m * 0.7)) },
-      { id: 'pierce', name: 'Piercing Round', label: m => `+${Math.max(1, Math.round(m * 0.7))} Pierce`, apply: (r, m) => r.pierce += Math.max(1, Math.round(m * 0.7)) },
-      { id: 'speed', name: 'Thruster Boost', label: m => `+${Math.round(10 * m)}% Move Speed`, apply: (r, m) => r.speedMult += 0.10 * m },
-      { id: 'magnet', name: 'Tractor Beam', label: m => `+${Math.round(40 * m)} Pickup Range`, apply: (r, m) => r.magnet += Math.round(40 * m) },
-      { id: 'hp', name: 'Hull Repair', label: m => `+${Math.round(25 * m)} Max HP & Heal`, apply: (r, m) => { const v = Math.round(25 * m); r.maxHp += v; r.hp = Math.min(r.maxHp, r.hp + v); } },
-      { id: 'chain', name: 'Storm Coil', label: m => `+${Math.max(1, Math.round(m * 0.7))} Chain Lightning`, apply: (r, m) => r.chains += Math.max(1, Math.round(m * 0.7)) },
-      { id: 'boom', name: 'Cinder Blast', label: m => `+${Math.round(12 * m)}% Explosion Chance`, apply: (r, m) => r.boomChance += 0.12 * m }
+      { id: 'dmg', name: 'Power Shot', label: m => `+${Math.round(10 * m)}% Damage`, apply: (r, m) => r.dmgMult += 0.10 * m },
+      { id: 'rate', name: 'Overclock', label: m => `+${Math.round(10 * m)}% Fire Rate`, apply: (r, m) => r.rateMult += 0.10 * m },
+      { id: 'extra', name: 'Multishot', label: () => '+1 Projectile', apply: r => r.extraShots += 1 },
+      { id: 'pierce', name: 'Pierce', label: () => '+1 Pierce', apply: r => r.pierce += 1 },
+      { id: 'crit', name: 'Eagle Eye', label: m => `+${Math.round(5 * m)}% Crit Chance`, apply: (r, m) => r.crit = Math.min(0.95, r.crit + 0.05 * m) },
+      { id: 'mag', name: 'Bigger Magazine', label: m => `+${Math.round(25 * m)}% Max Ammo`, apply: (r, m) => { if (Number.isFinite(r.maxAmmo)) { const add = Math.max(1, Math.round(r.maxAmmo * 0.25 * m)); r.maxAmmo += add; r.ammo += add; } } },
+      { id: 'reload', name: 'Sleight of Hand', label: m => `+${Math.round(18 * m)}% Reload Speed`, apply: (r, m) => r.reloadSpeedMult += 0.18 * m },
+      { id: 'hp', name: 'Nano Hull', label: m => `+${Math.round(22 * m)} Max HP & Heal`, apply: (r, m) => { const v = Math.round(22 * m); r.maxHp += v; r.hp = Math.min(r.maxHp, r.hp + v); } },
+      { id: 'spd', name: 'Thrusters', label: m => `+${Math.round(8 * m)}% Move Speed`, apply: (r, m) => r.speedMult += 0.08 * m },
+      { id: 'range', name: 'Wide Sensor', label: m => `+${Math.round(24 * m)} Attack Radius`, apply: (r, m) => r.attackRange += Math.round(24 * m) },
+      { id: 'burn', name: 'Cinder Blast', label: () => 'Ignite Enemies', apply: r => r.burnLevel += 1 },
+      { id: 'ice', name: 'Cryo Core', label: () => 'Slow & Freeze Foes', apply: r => r.iceLevel += 1 },
+      { id: 'chain', name: 'Arc Coil', label: () => '+1 Chain Lightning', apply: r => r.chains += 1 },
+      { id: 'swing', name: 'Wider Swing', meleeOnly: true, label: m => `+${Math.round(22 * m)}px Swing Reach & Arc`, apply: (r, m) => { r.meleeRangeBonus += Math.round(22 * m); r.meleeArcMult += 0.18 * m; } }
     ];
 
     const ACHIEVEMENTS = [
-      { id: 'a_first', name: 'First Blood', desc: 'Kill your first enemy', reward: 25, check: s => s.stats.kills >= 1 },
-      { id: 'a_boss', name: 'UFO Hunter', desc: 'Defeat a Round Boss', reward: 100, check: s => s.tokens >= 1 },
-      { id: 'a_pres', name: 'Ascended', desc: 'Prestige for the first time', reward: 250, check: s => s.prestige >= 1 },
-      { id: 'a_wep', name: 'Armory Collector', desc: 'Unlock 3 weapons', reward: 150, check: s => s.weapons.length >= 3 }
+      { id: 'k50', name: 'First Blood', desc: 'Destroy 50 asteroids', reward: 50, check: s => s.stats.kills >= 50 },
+      { id: 'k500', name: 'Asteroid Hunter', desc: 'Destroy 500 asteroids', reward: 150, check: s => s.stats.kills >= 500 },
+      { id: 'r1', name: 'Survivor', desc: 'Complete a run', reward: 40, check: s => s.stats.runs >= 1 },
+      { id: 'tok1', name: 'UFO Slayer', desc: 'Earn your first Boss Token', reward: 100, check: s => s.tokens >= 1 || s.prestige > 0 },
+      { id: 'p1', name: 'Ascended', desc: 'Prestige once', reward: 200, check: s => s.prestige >= 1 }
     ];
 
-    // --- SAVE ---
-    const SAVE_KEY = 'echo_survivor_save_v5';
-    function defaultSave() {
-      return {
-        profileName: 'Pilot',
-        shards: 0, tokens: 0, prestige: 0,
-        skills: {}, prestigeSkills: {},
-        chars: ['nova'], activeChar: 'nova',
-        weapons: ['machine_pistol'], activeWeapon: 'machine_pistol',
-        unlockedAch: [], leaderboard: [],
-        stats: { kills: 0, runs: 0 }
-      };
-    }
+    const SAVE_KEY = 'echo_survivor_save_v2';
+    const defaultSave = () => ({
+      shards: 0, tokens: 0, prestige: 0,
+      profileName: 'Pilot',
+      activeChar: 'nova', activeWeapon: 'machine_pistol',
+      chars: ['nova'], weapons: ['machine_pistol'],
+      skills: {}, prestigeSkills: {},
+      unlockedAch: [], leaderboard: [],
+      stats: { kills: 0, runs: 0 }
+    });
     let save = defaultSave();
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) save = { ...defaultSave(), ...JSON.parse(raw) };
+      if (raw) save = { ...defaultSave(), ...JSON.parse(raw), stats: { ...defaultSave().stats, ...(JSON.parse(raw).stats || {}) } };
     } catch (e) {}
     function persistSave() {
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
     }
 
-    // --- BACKGROUND SCENERY ---
-    const stars = Array.from({ length: 120 }, () => ({
-      x: Math.random() * 2000, y: Math.random() * 2000, r: 0.8 + Math.random() * 1.8, p: 0.2 + Math.random() * 0.5
-    }));
-    const stations = Array.from({ length: 3 }, (_, i) => ({
-      x: (i - 1) * 700 + 200, y: (i % 2 === 0 ? -350 : 380), rot: Math.random() * Math.PI * 2
-    }));
+    const stars = Array.from({ length: 120 }, () => ({ x: Math.random() * 2000, y: Math.random() * 2000, r: 0.7 + Math.random() * 1.8, p: 0.1 + Math.random() * 0.4 }));
+    const satellites = Array.from({ length: 6 }, () => ({ x: (Math.random() - 0.5) * 1600, y: (Math.random() - 0.5) * 1600, rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 1.5 }));
+
+    // --- PROCEDURAL WEB AUDIO SFX ---
+    let sfxMuted = false;
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (sfxMuted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playSfx(type) {
+      try {
+        const ac = getAudioCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        if (type === 'shoot') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + Math.random() * 80, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.06);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now); osc.stop(now + 0.065);
+        } else if (type === 'reload') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.setValueAtTime(420, now + 0.06);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'dash') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.19);
+        } else if (type === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554, now + 0.08);
+          osc.frequency.setValueAtTime(659, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now); osc.stop(now + 0.37);
+        } else if (type === 'zap') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(900, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.09);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'hit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(50, now + 0.12);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.13);
+        }
+      } catch (e) {}
+    }
 
     // --- INPUT ---
     const keys = {};
     window.addEventListener('keydown', e => {
-      keys[e.key.toLowerCase()] = true;
-      if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && run && document.getElementById('levelup-overlay').classList.contains('hidden')) {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === 'r' && run && !run.paused) startReload();
+      if ((e.code === 'Space' || k === 'shift') && run && !run.paused) {
+        e.preventDefault();
+        triggerDash();
+      }
+      if ((e.key === 'Escape' || k === 'p') && run && document.getElementById('levelup-overlay').classList.contains('hidden')) {
         togglePause();
       }
     });
@@ -766,113 +650,161 @@
     let run = null;
     let activeTab = 'tree';
 
-    // Pan & Zoom state for the radial trees
-    const treeView = {
-      tree: { scale: 0.56, tx: 0, ty: 0 },
-      prestige: { scale: 0.62, tx: 0, ty: 0 }
-    };
-
-    function sk(id) { return save.skills[id] || 0; }
-    function psk(id) { return save.prestigeSkills[id] || 0; }
-    function getSkillCost(n, rank) {
-      const discount = Math.max(0.5, 1 - psk('p_cheaper') * 0.08);
-      return Math.max(1, Math.round(n.baseCost * Math.pow(1.45, rank) * discount));
-    }
-
     function createRunState() {
+      const sk = save.skills;
+      const ps = save.prestigeSkills;
       const ch = CHARACTERS.find(c => c.id === save.activeChar) || CHARACTERS[0];
       const w = WEAPONS.find(x => x.id === save.activeWeapon) || WEAPONS[0];
-      const globalMult = (1 + psk('p_global_mult') * 0.20 + psk('p_alt_uni') * 0.10 + psk('p_endless') * 0.10) * (psk('p_layer2') ? 1.5 : 1);
-      const hpMult = (1 + psk('p_hp') * 0.15) * (1 - psk('p_sac_hp') * 0.05) * (1 - sk('trade_hp') * 0.06 - sk('less_hp_xp') * 0.05);
-      const maxHp = Math.max(40, Math.round((100 + sk('hp') * 20 + psk('p_start_bonus') * 15 + (ch.id === 'terra' ? 40 : 0)) * hpMult));
-      const glassMult = sk('glass_cannon') > 0 ? 1 + sk('glass_cannon') * 0.45 : 1;
-      const startLevel = 1 + psk('p_start_lvl') + psk('p_retain_lvl');
-      const extraClones = (psk('p_dual') ? 1 : 0) + psk('p_drone_slot') + Math.floor(sk('item_slots') / 2);
-      const dmgBase = 1 + sk('dmg') * 0.08 + sk('trade_hp') * 0.14
-        + psk('p_dmg') * 0.15 + psk('p_new_wep') * 0.12 + psk('p_wep_evo') * 0.20
-        + psk('p_massive_dmg') * 0.30 + psk('p_curses') * 0.15 + psk('p_sac_hp') * 0.25
-        + psk('p_pres_evo') * 0.15 + psk('p_ult_nodes') * 0.25;
+      const godMult = 1 + (ps.p_god || 0) * 0.25;
+      const maxHp = Math.round((100 + (sk.hp || 0) * 20 + (ch.id === 'terra' ? 40 : 0)) * (1 + (ps.p_hp || 0) * 0.20) * godMult);
+      const magMult = 1 + (sk.mag_size || 0) * 0.20;
+      const reloadSpeedMult = 1 + (sk.reload_spd || 0) * 0.14;
+      const maxAmmo = Number.isFinite(w.mag) ? Math.max(1, Math.round(w.mag * magMult)) : Infinity;
       return {
-        x: 0, y: 0, vx: 0, vy: 0, aimAngle: 0,
-        hp: maxHp, maxHp, xp: 0, xpNext: 30, level: startLevel,
-        round: 1, roundTime: Math.max(45, 90 - psk('p_game_modes') * 8), warpGrace: 0, waitingForWarp: false,
-        kills: 0, shotCount: 0, shardsEarned: psk('p_start_coins') * 50, paused: false,
+        x: 0, y: 0, aimAngle: 0,
+        hp: maxHp, maxHp, xp: 0, xpNext: 55, level: 1 + (ps.p_start_lvl || 0),
+        round: 1, roundTime: 90, warpGrace: 0, waitingForWarp: false,
+        chestTimer: 16,
+        totalDamage: 0,
+        shakeTime: 0, shakeMag: 0,
+        dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0,
+        muzzleFlash: 0,
+        picks: {},
         char: ch, weapon1: w,
-        fireTimer: 0,
-        extraWeaponCopies: extraClones,
-        extraTimers: Array(extraClones).fill(0),
-        dmgMult: dmgBase * glassMult * globalMult,
-        rateMult: (1 + psk('p_spd') * 0.10 + psk('p_turret') * 0.12 + psk('p_mutations') * 0.15 + psk('p_ult_nodes') * 0.25 + (ch.id === 'volt' ? 0.15 : 0)) * (1 + (globalMult - 1) * 0.35),
-        speedMult: 1 + sk('move') * 0.06 + psk('p_move') * 0.08 + psk('p_wave_mod') * 0.15 + psk('p_start_bonus') * 0.08 + (ch.id === 'volt' ? 0.15 : 0),
-        projSpeedMult: 1 + sk('proj_speed') * 0.12 + sk('global_proj') * 0.10 + psk('p_targeting') * 0.10,
-        projSizeMult: 1 + sk('proj_size') * 0.12 + psk('p_mutations') * 0.15,
-        projLifeMult: 1 + sk('proj_life') * 0.20,
-        crit: 0.05 + sk('crit') * 0.05 + psk('p_crit') * 0.04 + psk('p_corrupt') * 0.10 + psk('p_overlimit') * 0.15 + (ch.id === 'void' ? 0.10 : 0),
-        critMult: 1.9 + sk('crit_mult') * 0.15 + psk('p_targeting') * 0.10,
-        pierce: sk('pierce') + (w.pierce || 0) + Math.floor(psk('p_overlimit') / 2),
-        extraShots: (w.extra || 0) + sk('extra_proj') + psk('p_keep_upg'),
-        chains: sk('chain') + (w.chain || 0) + psk('p_rand_ab'),
-        boomChance: (w.boom || 0) + sk('explosive_bullets') * 0.08 + sk('impact_explode') * 0.06 + psk('p_exp_mod') * 0.10 + psk('p_corrupt') * 0.10,
-        burnLevel: sk('burn'),
-        poisonLevel: sk('poison_dmg'),
-        iceLevel: sk('ice_freeze'),
-        executePct: sk('execute') > 0 ? 0.08 + sk('execute') * 0.04 : 0,
-        rerollsPerLevel: sk('reroll') + psk('p_reroll'),
-        rerollsLeft: 0,
-        magnet: 28 + sk('xp_radius') * 25 + psk('p_wave_mod') * 25,
-        xpMult: (1 + sk('xp_gain') * 0.15 + sk('less_hp_xp') * 0.15 + psk('p_xp') * 0.20 + psk('p_diff') * 0.25 + psk('p_rewards') * 0.20) * (1 + (globalMult - 1) * 0.4),
-        shardMult: (1 + sk('shard') * 0.15 + psk('p_coin') * 0.20 + psk('p_new_enemy') * 0.20 + psk('p_rewards') * 0.20 + psk('p_dim_rew') * 0.18) * (1 + (globalMult - 1) * 0.4),
-        dmgTakenMult: Math.max(0.25, (1 - sk('dmg_red') * 0.05) * (sk('glass_cannon') > 0 ? 1 + sk('glass_cannon') * 0.25 : 1)),
-        dodgeChance: Math.min(0.65, sk('dodge') * 0.05 + psk('p_unique_pass') * 0.08),
-        regen: sk('regen') * 1.5 + psk('p_unique_pass') * 4,
-        healOnKill: sk('heal_kill') * 1.5 + psk('p_soul_ab') * 2,
-        enemySlowMult: Math.max(0.45, (1 - sk('enemy_slow') * 0.06 - sk('slow_time') * 0.05 - psk('p_enemy_beh') * 0.05) * (1 + psk('p_curses') * 0.10)),
-        enemyWeakMult: 1 + sk('enemy_weak') * 0.08 + psk('p_custom_diff') * 0.15,
-        bossDmgMult: 1 + sk('boss_dmg') * 0.12 + psk('p_custom_diff') * 0.15,
-        attackRange: 135 + psk('p_turret') * 16,
-        enemies: [], bullets: [], gems: [], chests: [], particles: [], texts: [], slashes: [], bolts: [],
+        dmgMult: (1 + (sk.dmg || 0) * 0.08 + (ps.p_dmg || 0) * 0.15 + (ps.p_curse_dmg || 0) * 0.30 + (save.prestige * (ps.p_soul_dmg || 0) * 0.10)) * godMult,
+        rateMult: (1 + (sk.spd || 0) * 0.06 + (ps.p_spd || 0) * 0.10 + (ch.id === 'volt' ? 0.15 : 0)),
+        speedMult: (1 + (sk.move || 0) * 0.06 + (ps.p_move || 0) * 0.08 + (ch.id === 'volt' ? 0.15 : 0)),
+        crit: 0.05 + (sk.crit || 0) * 0.05 + (ps.p_crit || 0) * 0.04 + (ch.id === 'void' ? 0.10 : 0),
+        critMult: 1.75 + (sk.crit_dmg || 0) * 0.15,
+        extraShots: (w.extra || 0) + (sk.extra || 0),
+        pierce: (w.pierce || 0) + (sk.pierce || 0),
+        attackRange: 250 + (sk.range || 0) * 18,
+        magnet: 85 + (sk.magnet || 0) * 22,
+        burnLevel: (sk.burn || 0) + (ch.id === 'pyro' ? 1 : 0),
+        poisonLevel: sk.poison_dmg || 0,
+        iceLevel: sk.ice || 0,
+        chains: (w.chain || 0) + (sk.chain || 0),
+        boomChance: (sk.boom || 0) * 0.06,
+        healKill: sk.heal_kill || 0,
+        regen: (sk.regen || 0) * 1.5,
+        armor: Math.min(0.6, (sk.armor || 0) * 0.06),
+        dodge: Math.min(0.5, (sk.dodge || 0) * 0.05),
+        reviveLeft: ps.p_keep_hp || 0,
+        rerollsPerLevel: 1 + (sk.reroll || 0),
+        rerollsLeft: 1 + (sk.reroll || 0),
+        meleeRangeBonus: 0, meleeArcMult: 1,
+        extraWeaponCopies: ps.p_dual || 0,
+        extraTimers: Array(ps.p_dual || 0).fill(0),
+        shotCount: 0, burstLeft: 0, burstTimer: 0,
+        ammo: maxAmmo, maxAmmo, reloadSpeedMult,
+        reloading: false, reloadTimer: 0, reloadDuration: 1,
+        hitCooldown: 0, globalMagnetTimer: 0, rapidBuffTimer: 0, overdriveBuffTimer: 0,
+        spawnTimer: 0.4, fireTimer: 0,
+        kills: 0, shardsEarned: 0, paused: false,
         boss: null, arena: null,
-        spawnTimer: 0.5,
-        picks: {}
+        enemies: [], bullets: [], enemyBullets: [],
+        gems: [], chests: [], particles: [], texts: [], slashes: [], bolts: []
       };
     }
 
+    function addShake(mag = 4, dur = 0.12) {
+      if (!run) return;
+      run.shakeMag = Math.max(run.shakeMag, mag);
+      run.shakeTime = Math.max(run.shakeTime, dur);
+    }
+
+    function triggerDash() {
+      if (!run || run.dashCooldown > 0 || run.dashTimer > 0) return;
+      let dx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+      let dy = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+      if (dx === 0 && dy === 0) { dx = Math.cos(run.aimAngle); dy = Math.sin(run.aimAngle); }
+      const d = Math.hypot(dx, dy) || 1;
+      run.dashVx = (dx / d) * 640;
+      run.dashVy = (dy / d) * 640;
+      run.dashTimer = 0.16;
+      run.dashCooldown = 3.2;
+      run.hitCooldown = Math.max(run.hitCooldown, 0.24);
+      spawnBurst(run.x, run.y, '#38bdf8', 10);
+      playSfx('dash');
+    }
+
+    function formatUpgradeSummary() {
+      if (!run || !Object.keys(run.picks).length) return 'No upgrades selected yet.';
+      return Object.entries(run.picks).map(([id, cnt]) => {
+        const up = IN_RUN_UPGRADES.find(x => x.id === id);
+        return `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 6px;border-radius:6px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.4);color:#e0f2fe;">${up ? up.name : id} ×${cnt}</span>`;
+      }).join('');
+    }
+
     function addText(x, y, txt, color = '#fff', size = 12) {
-      if (run.texts.length > 60) run.texts.shift();
-      run.texts.push({ x, y, txt, color, size, life: 0.8 });
+      if (!run) return;
+      if (run.texts.length > 70) run.texts.shift();
+      run.texts.push({ x, y, txt, color, size, life: 0.85 });
     }
 
     function spawnBurst(x, y, color, count = 8) {
+      if (!run) return;
       for (let i = 0; i < count; i++) {
-        if (run.particles.length > 160) break;
+        if (run.particles.length > 220) break;
         const a = Math.random() * Math.PI * 2;
-        const sp = 40 + Math.random() * 140;
+        const sp = 40 + Math.random() * 145;
         run.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2 + Math.random() * 3, color, life: 0.45 });
       }
     }
 
-    function spawnAsteroid() {
-      if (run.enemies.length >= 130) return;
+    function buildJaggedBolt(x1, y1, x2, y2) {
+      const pts = [{ x: x1, y: y1 }];
+      const segs = 5;
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        pts.push({
+          x: x1 + (x2 - x1) * t + (Math.random() - 0.5) * 26,
+          y: y1 + (y2 - y1) * t + (Math.random() - 0.5) * 26
+        });
+      }
+      pts.push({ x: x2, y: y2 });
+      return pts;
+    }
+
+    function spawnAsteroid(nearArena = false, forceType = null) {
+      if (!run || run.enemies.length >= 160) return;
       const a = Math.random() * Math.PI * 2;
-      const dist = Math.max(canvas.width, canvas.height) * 0.58 + 50;
-      const tier = 1 + Math.floor(Math.random() * Math.min(run.round, 8));
-      const hp = Math.round((10 + tier * 9) * Math.pow(1.16, run.round - 1));
-      const r = 12 + tier * 3.5;
-      const speed = (58 + Math.random() * 24) * Math.pow(1.02, run.round - 1) * run.enemySlowMult;
+      const dist = nearArena && run.arena ? run.arena.r * 0.72 : Math.max(canvas.width, canvas.height) * 0.56 + 50;
+      const baseX = nearArena && run.arena ? run.arena.x : run.x;
+      const baseY = nearArena && run.arena ? run.arena.y : run.y;
+      const tier = 1 + Math.floor(Math.random() * Math.min(run.round + 1, 9));
+      let kind = forceType || 'normal';
+      if (!forceType && run.round >= 1) {
+        const rr = Math.random();
+        if (rr < 0.14) kind = 'runner';
+        else if (run.round >= 2 && rr < 0.24) kind = 'shooter';
+        else if (run.round >= 2 && rr < 0.34) kind = 'splitter';
+      }
+      const elite = kind === 'normal' && run.round >= 2 && Math.random() < Math.min(0.35, 0.08 + run.round * 0.04);
+      let hp = Math.round((22 + tier * 15) * Math.pow(1.32, run.round - 1) * (elite ? 2.4 : 1) * (1 + (save.prestigeSkills.p_curse_dmg || 0) * 0.15));
+      let r = (12 + tier * 3.2) * (elite ? 1.2 : 1);
+      let speed = (68 + Math.random() * 28) * Math.pow(1.045, run.round - 1) * (elite ? 1.15 : 1);
+      let color = elite ? '#f43f5e' : (tier >= 4 ? '#f97316' : '#94a3b8');
+      if (kind === 'runner') { hp = Math.round(hp * 0.55); speed *= 1.55; r = Math.max(9, r * 0.75); color = '#22d3ee'; }
+      else if (kind === 'shooter') { hp = Math.round(hp * 0.9); speed *= 0.85; color = '#c084fc'; }
+      else if (kind === 'splitter') { hp = Math.round(hp * 1.15); r *= 1.12; color = '#4ade80'; }
+      else if (kind === 'mini') { hp = Math.round(14 * Math.pow(1.25, run.round - 1)); r = 9; speed *= 1.25; color = '#86efac'; }
       run.enemies.push({
-        x: run.x + Math.cos(a) * dist, y: run.y + Math.sin(a) * dist,
-        r, hp, maxHp: hp, tier, speed, rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 2,
-        burn: 0, poison: 0, freeze: 0, color: tier >= 4 ? '#f97316' : '#94a3b8'
+        x: baseX + Math.cos(a) * dist, y: baseY + Math.sin(a) * dist,
+        r, hp, maxHp: hp, tier, elite, kind, speed, rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 2.4,
+        shootCd: 1.5 + Math.random() * 1.5,
+        burn: 0, poison: 0, freeze: 0, _dead: false, color
       });
     }
 
     function spawnBoss() {
-      const hp = Math.round(450 * Math.pow(1.65, run.round - 1));
+      const hp = Math.round(2400 * Math.pow(2.05, run.round - 1));
       const a = Math.random() * Math.PI * 2;
       run.boss = {
         x: run.x + Math.cos(a) * 240, y: run.y + Math.sin(a) * 240,
-        r: 42, hp, maxHp: hp, speed: (68 + run.round * 4) * run.enemySlowMult,
-        burn: 0, poison: 0, freeze: 0
+        r: 44, hp, maxHp: hp, speed: 78 + run.round * 6,
+        shootTimer: 1.4, radialTimer: 3.0, dashTimer: 4.0, dashTelegraph: 0, dashTime: 0, dashVx: 0, dashVy: 0,
+        minionTimer: 5.0, burn: 0, poison: 0, freeze: 0, _dead: false
       };
       run.arena = { x: run.x, y: run.y, r: 300 };
       document.getElementById('boss-hp-bar').classList.remove('hidden');
@@ -886,80 +818,123 @@
         if (d <= bestD) { best = run.boss; bestD = d; }
       }
       for (const e of run.enemies) {
+        if (e._dead) continue;
         const d = Math.hypot(e.x - run.x, e.y - run.y);
         if (d < bestD) { best = e; bestD = d; }
       }
       return best;
     }
 
+    function killTarget(t) {
+      if (!t || t._dead) return;
+      t._dead = true;
+      spawnBurst(t.x, t.y, t.elite ? '#f43f5e' : '#38bdf8', t === run.boss ? 28 : 8);
+      if (t === run.boss) {
+        const bonusTok = 1 + (save.prestigeSkills.p_tok || 0);
+        save.tokens += bonusTok;
+        run.shardsEarned += 40 * run.round;
+        run.boss = null;
+        run.arena = null;
+        run.enemyBullets = [];
+        run.waitingForWarp = true;
+        run.roundTime = 90;
+        document.getElementById('boss-hp-bar').classList.add('hidden');
+        run.chests.push({ x: t.x, y: t.y, isLevelChest: true });
+        addText(t.x, t.y, `+${bonusTok} BOSS TOKEN!`, '#fbbf24', 18);
+        return;
+      }
+      const idx = run.enemies.indexOf(t);
+      if (idx !== -1) run.enemies.splice(idx, 1);
+      if (t.kind === 'splitter') {
+        for (let s = 0; s < 2; s++) {
+          run.enemies.push({
+            x: t.x + (Math.random() - 0.5) * 20, y: t.y + (Math.random() - 0.5) * 20,
+            r: 9, hp: Math.round(14 * Math.pow(1.25, run.round - 1)), maxHp: Math.round(14 * Math.pow(1.25, run.round - 1)),
+            tier: 1, elite: false, kind: 'mini', speed: t.speed * 1.3, rot: 0, vrot: 3, shootCd: 9,
+            burn: 0, poison: 0, freeze: 0, _dead: false, color: '#86efac'
+          });
+        }
+      }
+      run.kills += 1;
+      save.stats.kills += 1;
+      if (run.healKill > 0) run.hp = Math.min(run.maxHp, run.hp + run.healKill);
+      const shardMult = (1 + (save.skills.shard || 0) * 0.15) * (1 + (save.prestigeSkills.p_shards || 0) * 0.25);
+      run.shardsEarned += Math.round((1 + Math.floor(t.tier / 2) + (t.elite ? 3 : 0)) * shardMult);
+      const xpVal = (5 + t.tier * 2.5) * (t.elite ? 2 : 1);
+      run.gems.push({ x: t.x, y: t.y, xp: xpVal, tier: xpVal >= 22 ? 3 : (xpVal >= 12 ? 2 : 1) });
+    }
+
     function damageTarget(t, rawDmg, isCrit, w) {
-      const isBoss = t === run.boss;
-      let mult = run.enemyWeakMult * (isBoss ? run.bossDmgMult : 1);
-      if (sk('low_hp_dmg') > 0 && run.hp / run.maxHp < 0.45) mult *= 1 + sk('low_hp_dmg') * 0.1;
-      if (sk('crowd_dmg') > 0) mult *= 1 + Math.min(0.6, run.enemies.length * 0.01 * sk('crowd_dmg'));
-      const finalDmg = rawDmg * mult * (isCrit ? run.critMult : 1);
+      if (!t || t._dead) return;
+      if (t.hp <= 0) { killTarget(t); return; }
+      const bossBonus = t === run.boss ? 1 + (save.skills.boss_dmg || 0) * 0.12 : 1;
+      const finalDmg = rawDmg * bossBonus * (isCrit ? run.critMult : 1);
       t.hp -= finalDmg;
-
-      if (run.burnLevel > 0 || (w && w.fire)) t.burn = 2.8;
-      if ((w && w.poison) || (run.poisonLevel > 0 && Math.random() < 0.25)) t.poison = 3.2;
-      if (run.iceLevel > 0 && Math.random() < 0.22) t.freeze = 1.6;
-      if (run.executePct > 0 && !isBoss && t.hp > 0 && t.hp / t.maxHp <= run.executePct) t.hp = 0;
-
+      run.totalDamage += finalDmg;
+      if (isCrit) addShake(2.8, 0.08);
+      if (t === run.boss) addShake(1.8, 0.05);
+      if (t !== run.boss && w && (w.type === 'cannon' || w.type === 'melee' || w.type === 'laser')) {
+        const ka = Math.atan2(t.y - run.y, t.x - run.x);
+        t.x += Math.cos(ka) * (w.type === 'cannon' ? 14 : 6);
+        t.y += Math.sin(ka) * (w.type === 'cannon' ? 14 : 6);
+      }
+      if (run.burnLevel > 0 || (w && w.fire)) t.burn = 3.0;
+      if ((w && w.poison) || (run.poisonLevel > 0 && Math.random() < 0.28)) t.poison = 3.2;
+      if (run.iceLevel > 0 && Math.random() < 0.25) t.freeze = 2.0;
       if (run.boomChance > 0 && Math.random() < run.boomChance) {
         spawnBurst(t.x, t.y, '#fb923c', 10);
-        for (const o of run.enemies) {
-          if (o !== t && Math.hypot(o.x - t.x, o.y - t.y) < 75) o.hp -= finalDmg * 0.45;
+        addShake(4.2, 0.12);
+        for (const o of [...run.enemies]) {
+          if (o !== t && !o._dead && Math.hypot(o.x - t.x, o.y - t.y) < 76) {
+            o.hp -= finalDmg * 0.5;
+            if (o.hp <= 0) killTarget(o);
+          }
         }
       }
       addText(t.x, t.y - t.r, Math.round(finalDmg).toString(), isCrit ? '#fbbf24' : '#f8fafc', isCrit ? 15 : 11);
+      if (t.hp <= 0) killTarget(t);
+    }
 
-      if (t.hp <= 0) {
-        spawnBurst(t.x, t.y, t.freeze > 0 ? '#67e8f9' : '#38bdf8', 7);
-        if (sk('shatter') > 0 && t.freeze > 0) {
-          spawnBurst(t.x, t.y, '#a5f3fc', 12);
-          for (const o of run.enemies) {
-            if (o !== t && Math.hypot(o.x - t.x, o.y - t.y) < 85) o.hp -= finalDmg * 0.6;
-          }
-        }
-        if (isBoss) {
-          save.tokens += 1 + psk('p_currency');
-          run.shardsEarned += Math.round(30 * run.round * (1 + sk('boss_reward') * 0.25 + psk('p_new_boss') * 0.25 + psk('p_alt_boss') * 0.20 + psk('p_merchants') * 0.15));
-          run.boss = null;
-          run.arena = null;
-          run.waitingForWarp = true;
-          run.roundTime = 90;
-          document.getElementById('boss-hp-bar').classList.add('hidden');
-          run.chests.push({ x: t.x, y: t.y, isLevelChest: true });
-          addText(t.x, t.y, '+1 BOSS TOKEN!', '#fbbf24', 18);
-          return;
-        }
-        const idx = run.enemies.indexOf(t);
-        if (idx !== -1) run.enemies.splice(idx, 1);
-        run.kills += 1;
-        save.stats.kills += 1;
-        if (run.healOnKill > 0) run.hp = Math.min(run.maxHp, run.hp + run.healOnKill);
-        const shardGain = Math.round((1 + Math.floor(t.tier / 2)) * run.shardMult);
-        run.shardsEarned += shardGain;
-        run.gems.push({ x: t.x, y: t.y, xp: Math.round((8 + t.tier * 4) * run.xpMult) });
-        if ((sk('xp_dup') > 0 && Math.random() < sk('xp_dup') * 0.12) || (psk('p_soul_drop') > 0 && Math.random() < psk('p_soul_drop') * 0.15)) {
-          run.gems.push({ x: t.x + 8, y: t.y + 8, xp: Math.round((6 + t.tier * 3) * run.xpMult) });
-        }
-      }
+    function startReload() {
+      if (!run || !Number.isFinite(run.maxAmmo) || run.reloading || run.ammo >= run.maxAmmo) return;
+      run.reloading = true;
+      run.reloadDuration = Math.max(0.25, (run.weapon1.reload || 1.2) / run.reloadSpeedMult);
+      run.reloadTimer = run.reloadDuration;
+      run.burstLeft = 0;
+      playSfx('reload');
+      addText(run.x, run.y - 36, 'RELOADING...', '#fde047', 12);
     }
 
     function fireWeapon(w) {
-      const target = findNearestTarget(w.type === 'flame' ? Math.min(run.attackRange, 110) : run.attackRange);
+      if (w === run.weapon1 && Number.isFinite(run.maxAmmo)) {
+        if (run.reloading) return false;
+        if (run.ammo <= 0) { startReload(); return false; }
+      }
+      const target = findNearestTarget(w.type === 'flame' ? Math.min(run.attackRange, 115) : run.attackRange);
       if (!target) return false;
+      if (w === run.weapon1 && Number.isFinite(run.maxAmmo)) {
+        run.ammo = Math.max(0, run.ammo - 1);
+        if (run.ammo <= 0) startReload();
+      }
+      if (w === run.weapon1 && w.burst && w.burst > 1 && run.burstLeft === 0) {
+        run.burstLeft = w.burst - 1;
+        run.burstTimer = 0.08;
+      }
+      run.shotCount += 1;
+      const overdrive = run.overdriveBuffTimer > 0 ? 1.35 : 1;
+      const tenthBonus = (save.skills.tenth || 0) > 0 && run.shotCount % 10 === 0 ? 2.2 : 1;
       const angle = Math.atan2(target.y - run.y, target.x - run.x);
       run.aimAngle = angle;
-      run.shotCount += 1;
-      const tenthBonus = (sk('tenth_shot') > 0 && run.shotCount % 10 === 0) ? (1 + sk('tenth_shot') * 0.8) : 1;
-      const baseDmg = w.dmg * run.dmgMult * tenthBonus;
+      const baseDmg = w.dmg * run.dmgMult * overdrive * tenthBonus;
       const isCrit = Math.random() < run.crit;
+      run.muzzleFlash = 0.06;
+      if (w.type === 'lightning') playSfx('zap');
+      else playSfx('shoot');
 
       if (w.type === 'melee') {
-        const range = w.id === 'poison_dagger' ? 75 : 98;
-        run.slashes.push({ x: run.x, y: run.y, angle, r: range, color: w.color, life: 0.18 });
+        const range = 88 + (run.meleeRangeBonus || 0);
+        const halfArc = 0.8 * (run.meleeArcMult || 1);
+        run.slashes.push({ x: run.x, y: run.y, angle, r: range, halfArc, color: w.color, life: 0.18 });
         const pool = run.boss ? [...run.enemies, run.boss] : [...run.enemies];
         for (const e of pool) {
           if (Math.hypot(e.x - run.x, e.y - run.y) <= range + e.r) damageTarget(e, baseDmg, isCrit, w);
@@ -967,31 +942,34 @@
         return true;
       }
 
-      if (w.type === 'lightning') {
-        run.bolts.push({ x1: run.x, y1: run.y, x2: target.x, y2: target.y, color: w.color, life: 0.14 });
+      if (w.type === 'lightning' || (run.chains > 0 && Math.random() < 0.45)) {
+        run.bolts.push({ pts: buildJaggedBolt(run.x, run.y, target.x, target.y), color: w.type === 'lightning' ? w.color : '#a78bfa', life: 0.18 });
         damageTarget(target, baseDmg, isCrit, w);
         let last = target;
-        for (let c = 0; c < run.chains; c++) {
-          const next = run.enemies.find(e => e !== last && Math.hypot(e.x - last.x, e.y - last.y) < 130);
+        const visited = new Set([target]);
+        for (let c = 0; c < Math.max(1, run.chains); c++) {
+          const next = run.enemies.find(e => !e._dead && !visited.has(e) && Math.hypot(e.x - last.x, e.y - last.y) < 150);
           if (!next) break;
-          run.bolts.push({ x1: last.x, y1: last.y, x2: next.x, y2: next.y, color: w.color, life: 0.14 });
-          damageTarget(next, baseDmg * 0.75, false, w);
+          visited.add(next);
+          run.bolts.push({ pts: buildJaggedBolt(last.x, last.y, next.x, next.y), color: '#c4b5fd', life: 0.18 });
+          damageTarget(next, baseDmg * 0.78, false, w);
           last = next;
         }
-        return true;
+        if (w.type === 'lightning') return true;
       }
 
-      const shots = 1 + run.extraShots + (sk('dup_proj') > 0 && Math.random() < sk('dup_proj') * 0.12 ? 1 : 0);
+      const shots = 1 + run.extraShots;
       for (let i = 0; i < shots; i++) {
         const spread = shots === 1 ? 0 : (i - (shots - 1) / 2) * 0.14;
         const a = angle + spread;
-        const spd = w.speed * run.projSpeedMult;
+        const spdMult = 1 + (save.skills.pspd || 0) * 0.12;
+        const sizeMult = 1 + (save.skills.psize || 0) * 0.12;
         run.bullets.push({
           x: run.x + Math.cos(a) * 20, y: run.y + Math.sin(a) * 20,
-          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
-          dmg: baseDmg, crit: isCrit, pierce: run.pierce, color: tenthBonus > 1 ? '#fbbf24' : w.color,
-          r: (w.type === 'orb' || w.type === 'cannon' ? 8 : (w.type === 'flame' ? 10 : 4)) * run.projSizeMult,
-          life: (w.type === 'flame' ? 0.35 : 1.3) * run.projLifeMult, w
+          vx: Math.cos(a) * w.speed * spdMult, vy: Math.sin(a) * w.speed * spdMult,
+          dmg: baseDmg, crit: isCrit, pierce: run.pierce, color: w.color,
+          r: (w.type === 'orb' || w.type === 'cannon' ? 8 : (w.type === 'flame' ? 10 : 4)) * sizeMult,
+          life: (w.type === 'flame' ? 0.36 : 1.35) * (1 + (save.skills.plife || 0) * 0.15), w
         });
       }
       return true;
@@ -1007,29 +985,51 @@
       addText(run.x, run.y - 45, `SECTOR ${run.round}`, '#38bdf8', 22);
     }
 
-    // --- LEVEL UP ---
     let pendingWarp = false;
     function populateLevelUpCards() {
       const overlay = document.getElementById('levelup-overlay');
       const cards = document.getElementById('levelup-cards');
       cards.innerHTML = '';
-      const count = 3 + sk('more_choices') + psk('p_choices');
 
-      for (let i = 0; i < count; i++) {
-        let rr = Math.random() * 100 - sk('loot_rarity') * 4 - psk('p_evo_paths') * 5 - psk('p_shop_inv') * 4 - psk('p_upg_pools') * 4 - psk('p_rare_upg') * 12;
+      for (let i = 0; i < 3; i++) {
+        if (Math.random() < 0.01) {
+          const card = document.createElement('button');
+          card.className = 'card rarity-legendary';
+          card.style.cursor = 'pointer';
+          card.innerHTML = `
+            <div>
+              <div style="font-size:10px;font-weight:900;color:#fbbf24;">MYTHIC • 1% DROP</div>
+              <div style="font-size:16px;font-weight:900;color:#fff;margin-top:4px;">Clone Weapon</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Adds an extra orbiting copy of ${run.weapon1.name}!</div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#fde047;">Tap to equip →</div>`;
+          card.onclick = () => {
+            run.extraWeaponCopies += 1;
+            run.extraTimers.push(0);
+            addText(run.x, run.y - 40, '✨ +1 WEAPON CLONE!', '#fbbf24', 16);
+            overlay.classList.add('hidden');
+            run.paused = false;
+            if (pendingWarp) { pendingWarp = false; warpToNextRound(); }
+          };
+          cards.appendChild(card);
+          continue;
+        }
+
+        let rr = Math.random() * 100;
         let rarity = RARITIES[0];
         for (const r of RARITIES) { rr -= r.weight; if (rr <= 0) { rarity = r; break; } }
-        const u = IN_RUN_UPGRADES[Math.floor(Math.random() * IN_RUN_UPGRADES.length)];
+        const pool = IN_RUN_UPGRADES.filter(up => !up.meleeOnly || (run.weapon1 && run.weapon1.type === 'melee'));
+        const u = pool[Math.floor(Math.random() * pool.length)];
         const card = document.createElement('button');
-        card.className = `glass ${rarity.cls} rounded-2xl p-4 text-left hover:scale-[1.03] transition-transform border-2 flex flex-col justify-between gap-2`;
+        card.className = `card ${rarity.cls}`;
+        card.style.cursor = 'pointer';
         card.innerHTML = `
           <div>
-            <div class="text-[10px] font-black uppercase tracking-wider" style="color:${rarity.color}">${rarity.name}</div>
-            <div class="text-base font-black text-white mt-0.5">${u.name}</div>
-            <div class="text-xs text-slate-300 mt-1">${u.label(rarity.mult)}</div>
+            <div style="font-size:10px;font-weight:900;color:${rarity.color};text-transform:uppercase;">${rarity.name}</div>
+            <div style="font-size:16px;font-weight:900;color:#fff;margin-top:4px;">${u.name}</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${u.label(rarity.mult)}</div>
           </div>
-          <div class="text-[11px] font-bold text-violet-300">Tap to equip →</div>
-        `;
+          <div style="font-size:11px;font-weight:800;color:#a78bfa;">Tap to equip →</div>`;
         card.onclick = () => {
           u.apply(run, rarity.mult);
           run.picks[u.id] = (run.picks[u.id] || 0) + 1;
@@ -1041,17 +1041,15 @@
       }
 
       const rerollBtn = document.getElementById('btn-reroll');
-      const rerollCount = document.getElementById('reroll-count');
-      if (rerollBtn && rerollCount) {
-        rerollCount.textContent = run.rerollsLeft;
-        rerollBtn.disabled = run.rerollsLeft <= 0;
-      }
+      document.getElementById('reroll-count').textContent = run.rerollsLeft;
+      rerollBtn.disabled = run.rerollsLeft <= 0;
     }
 
     function showLevelUp(triggerWarpAfter = false) {
       pendingWarp = triggerWarpAfter;
       run.paused = true;
       run.rerollsLeft = run.rerollsPerLevel;
+      playSfx('levelup');
       populateLevelUpCards();
       document.getElementById('levelup-overlay').classList.remove('hidden');
     }
@@ -1062,11 +1060,15 @@
       const overlay = document.getElementById('pause-overlay');
       if (run.paused) {
         document.getElementById('pause-stats').innerHTML = `
-          <div class="glass p-2 rounded-xl border border-slate-700"><span class="text-slate-400">HP:</span> <b class="text-white">${Math.ceil(run.hp)}/${run.maxHp}</b></div>
-          <div class="glass p-2 rounded-xl border border-slate-700"><span class="text-slate-400">Damage:</span> <b class="text-cyan-300">${Math.round(run.weapon1.dmg * run.dmgMult)}</b></div>
-          <div class="glass p-2 rounded-xl border border-slate-700"><span class="text-slate-400">Crit:</span> <b class="text-amber-300">${Math.round(run.crit * 100)}%</b></div>
-          <div class="glass p-2 rounded-xl border border-slate-700"><span class="text-slate-400">Kills:</span> <b class="text-white">${run.kills}</b></div>
-        `;
+          <div class="stat-cell">HP: <b>${Math.ceil(run.hp)}/${run.maxHp}</b></div>
+          <div class="stat-cell">Damage: <b style="color:#67e8f9">${Math.round(run.weapon1.dmg * run.dmgMult)}</b></div>
+          <div class="stat-cell">Total Dmg: <b style="color:#fb923c">${Math.round(run.totalDamage).toLocaleString()}</b></div>
+          <div class="stat-cell">Fire Rate: <b style="color:#fde047">${(run.rateMult / run.weapon1.rate).toFixed(1)}/s</b></div>
+          <div class="stat-cell">Crit: <b style="color:#fbbf24">${Math.round(run.crit * 100)}%</b></div>
+          <div class="stat-cell">Radius: <b style="color:#c4b5fd">${run.attackRange}px</b></div>
+          <div class="stat-cell">Pickup: <b style="color:#4ade80">${run.magnet}px</b></div>
+          <div class="stat-cell">Kills: <b>${run.kills}</b></div>`;
+        document.getElementById('pause-upgrades').innerHTML = `<div style="font-weight:900;color:#94a3b8;margin-bottom:4px;">UPGRADES</div>${formatUpgradeSummary()}`;
         overlay.classList.remove('hidden');
       } else {
         overlay.classList.add('hidden');
@@ -1087,31 +1089,63 @@
       });
       persistSave();
       document.getElementById('gameover-stats').innerHTML = `
-        <div class="glass p-2 rounded-xl"><span class="text-slate-400">Round</span><div class="text-lg font-black text-white">${run.round}</div></div>
-        <div class="glass p-2 rounded-xl"><span class="text-slate-400">Kills</span><div class="text-lg font-black text-white">${run.kills}</div></div>
-        <div class="glass p-2 rounded-xl"><span class="text-slate-400">Level</span><div class="text-lg font-black text-cyan-300">${run.level}</div></div>
-        <div class="glass p-2 rounded-xl"><span class="text-slate-400">Shards</span><div class="text-lg font-black text-amber-300">💎${run.shardsEarned}</div></div>
-      `;
+        <div class="stat-cell">Round<div style="font-size:18px;font-weight:900;">${run.round}</div></div>
+        <div class="stat-cell">Kills<div style="font-size:18px;font-weight:900;">${run.kills}</div></div>
+        <div class="stat-cell">Total Dmg<div style="font-size:18px;font-weight:900;color:#fb923c">${Math.round(run.totalDamage).toLocaleString()}</div></div>
+        <div class="stat-cell">Shards<div style="font-size:18px;font-weight:900;color:#fcd34d">💎${run.shardsEarned}</div></div>`;
+      document.getElementById('gameover-upgrades').innerHTML = `<div style="font-weight:900;color:#94a3b8;margin-bottom:4px;">BUILD SUMMARY</div>${formatUpgradeSummary()}`;
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('gameover-overlay').classList.remove('hidden');
       run = null;
     }
 
+    function takeDamage(amount) {
+      if (!run || run.hitCooldown > 0 || Math.random() < run.dodge) return;
+      const dmg = amount * (1 - run.armor);
+      run.hp -= dmg;
+      addShake(5.5, 0.14);
+      playSfx('hit');
+      if (run.hp <= 0) {
+        if (run.reviveLeft > 0) {
+          run.reviveLeft -= 1;
+          run.hp = run.maxHp * 0.5;
+          run.hitCooldown = 1.5;
+          addText(run.x, run.y - 40, 'PHOENIX REVIVE!', '#fde047', 18);
+          return;
+        }
+        endRun();
+      }
+    }
+
+    // --- UPDATE ---
     function update(dt) {
       if (!run || run.paused) return;
+      if (run.hitCooldown > 0) run.hitCooldown -= dt;
+      if (run.shakeTime > 0) { run.shakeTime -= dt; if (run.shakeTime <= 0) run.shakeMag = 0; }
+      if (run.muzzleFlash > 0) run.muzzleFlash -= dt;
+      if (run.dashCooldown > 0) run.dashCooldown -= dt;
+      if (run.globalMagnetTimer > 0) run.globalMagnetTimer -= dt;
+      if (run.rapidBuffTimer > 0) run.rapidBuffTimer -= dt;
+      if (run.overdriveBuffTimer > 0) run.overdriveBuffTimer -= dt;
       if (run.regen > 0) run.hp = Math.min(run.maxHp, run.hp + run.regen * dt);
 
-      let mx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-      let my = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
-      if (touchJoy.active) {
-        const d = Math.hypot(touchJoy.dx, touchJoy.dy);
-        if (d > 8) { mx = touchJoy.dx / d; my = touchJoy.dy / d; }
+      if (run.dashTimer > 0) {
+        run.dashTimer -= dt;
+        run.x += run.dashVx * dt;
+        run.y += run.dashVy * dt;
+      } else {
+        let mx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+        let my = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+        if (touchJoy.active) {
+          const d = Math.hypot(touchJoy.dx, touchJoy.dy);
+          if (d > 8) { mx = touchJoy.dx / d; my = touchJoy.dy / d; }
+        }
+        const len = Math.hypot(mx, my);
+        if (len > 0) { mx /= len; my /= len; }
+        const moveSpd = 195 * run.speedMult;
+        run.x += mx * moveSpd * dt;
+        run.y += my * moveSpd * dt;
       }
-      const len = Math.hypot(mx, my);
-      if (len > 0) { mx /= len; my /= len; }
-      const moveSpd = 190 * run.speedMult;
-      run.x += mx * moveSpd * dt;
-      run.y += my * moveSpd * dt;
 
       if (run.arena) {
         const d = Math.hypot(run.x - run.arena.x, run.y - run.arena.y);
@@ -1130,78 +1164,167 @@
       }
 
       run.spawnTimer -= dt;
-      const interval = Math.max(0.20, (1.05 - (run.round - 1) * 0.06) * (1 - sk('more_enemies') * 0.06 - psk('p_spawn') * 0.08));
+      const interval = Math.max(0.16, 0.72 - (run.round - 1) * 0.08);
       if (run.spawnTimer <= 0) {
         run.spawnTimer = interval;
-        const burst = 1 + Math.floor((run.round - 1) / 3);
+        const burst = 2 + Math.floor(run.round / 2);
         for (let b = 0; b < burst; b++) spawnAsteroid();
       }
 
-      run.fireTimer -= dt * run.rateMult;
-      if (run.fireTimer <= 0 && fireWeapon(run.weapon1)) {
+      // Random Space Supply Crates
+      run.chestTimer -= dt;
+      if (run.chestTimer <= 0) {
+        run.chestTimer = 18 + Math.random() * 10;
+        const a = Math.random() * Math.PI * 2;
+        run.chests.push({ x: run.x + Math.cos(a) * 190, y: run.y + Math.sin(a) * 190, isLevelChest: false });
+        addText(run.x, run.y - 45, '📦 SUPPLY CRATE DROPPED!', '#38bdf8', 13);
+      }
+
+      const activeRateMult = run.rateMult * (run.rapidBuffTimer > 0 ? 1.45 : 1);
+      run.fireTimer -= dt * activeRateMult;
+      if (run.reloading) {
+        run.reloadTimer -= dt;
+        if (run.reloadTimer <= 0) {
+          run.reloading = false;
+          run.ammo = run.maxAmmo;
+          addText(run.x, run.y - 36, 'RELOADED!', '#4ade80', 12);
+        }
+      } else if (run.burstLeft > 0) {
+        run.burstTimer -= dt;
+        if (run.burstTimer <= 0) {
+          if (fireWeapon(run.weapon1)) { run.burstLeft -= 1; run.burstTimer = 0.08; }
+          else run.burstLeft = 0;
+        }
+      } else if (run.fireTimer <= 0 && fireWeapon(run.weapon1)) {
         run.fireTimer = run.weapon1.rate;
       }
+
       for (let i = 0; i < run.extraWeaponCopies; i++) {
-        run.extraTimers[i] -= dt * run.rateMult;
+        run.extraTimers[i] -= dt * activeRateMult;
         if (run.extraTimers[i] <= 0 && fireWeapon(run.weapon1)) run.extraTimers[i] = run.weapon1.rate * 1.15;
       }
 
+      // Enemies
       for (let i = run.enemies.length - 1; i >= 0; i--) {
         const e = run.enemies[i];
-        if (e.freeze > 0) { e.freeze -= dt; continue; }
-        if (e.burn > 0) { e.burn -= dt; e.hp -= (12 + run.burnLevel * 4) * dt; if (e.hp <= 0) { damageTarget(e, 1, false); continue; } }
-        if (e.poison > 0) { e.poison -= dt; e.hp -= (10 + run.poisonLevel * 4) * dt; if (e.hp <= 0) { damageTarget(e, 1, false); continue; } }
+        if (!e || e._dead) { run.enemies.splice(i, 1); continue; }
+        if (e.burn > 0) {
+          e.burn -= dt;
+          e.hp -= (14 + run.burnLevel * 5) * dt;
+          if (Math.random() < 0.25 && run.particles.length < 220) {
+            run.particles.push({ x: e.x + (Math.random() - 0.5) * e.r, y: e.y - e.r * 0.4, vx: (Math.random() - 0.5) * 18, vy: -45 - Math.random() * 25, r: 2.5 + Math.random() * 2, color: Math.random() < 0.5 ? '#f97316' : '#fde047', life: 0.35 });
+          }
+          if (e.hp <= 0) { killTarget(e); continue; }
+        }
+        if (e.poison > 0) { e.poison -= dt; e.hp -= (12 + run.poisonLevel * 4) * dt; if (e.hp <= 0) { killTarget(e); continue; } }
+        if (e.freeze > 0) e.freeze -= dt;
+        const spd = e.freeze > 0 ? e.speed * 0.4 : e.speed;
         const a = Math.atan2(run.y - e.y, run.x - e.x);
-        const nx = e.x + Math.cos(a) * e.speed * dt;
-        const ny = e.y + Math.sin(a) * e.speed * dt;
+        const distToPlayer = Math.hypot(run.x - e.x, run.y - e.y);
+        let moveFactor = 1;
+        if (e.kind === 'shooter') {
+          if (distToPlayer < 190) moveFactor = 0;
+          e.shootCd -= dt;
+          const canShootInArena = !run.arena || Math.hypot(e.x - run.arena.x, e.y - run.arena.y) < run.arena.r;
+          if (e.shootCd <= 0 && distToPlayer < 360 && canShootInArena) {
+            e.shootCd = 2.6 + Math.random();
+            run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 5, life: 3, fromBoss: false });
+          }
+        }
+        const nx = e.x + Math.cos(a) * spd * moveFactor * dt;
+        const ny = e.y + Math.sin(a) * spd * moveFactor * dt;
         if (run.arena) {
           const ad = Math.hypot(nx - run.arena.x, ny - run.arena.y);
           if (ad < run.arena.r + e.r) {
-            const pushA = Math.atan2(ny - run.arena.y, nx - run.arena.x);
-            e.x = run.arena.x + Math.cos(pushA) * (run.arena.r + e.r);
-            e.y = run.arena.y + Math.sin(pushA) * (run.arena.r + e.r);
-          } else {
-            e.x = nx; e.y = ny;
-          }
-        } else {
-          e.x = nx; e.y = ny;
-        }
+            const pa = Math.atan2(ny - run.arena.y, nx - run.arena.x);
+            e.x = run.arena.x + Math.cos(pa) * (run.arena.r + e.r);
+            e.y = run.arena.y + Math.sin(pa) * (run.arena.r + e.r);
+          } else { e.x = nx; e.y = ny; }
+        } else { e.x = nx; e.y = ny; }
         e.rot += e.vrot * dt;
-        if (Math.hypot(e.x - run.x, e.y - run.y) < e.r + 16) {
-          if (Math.random() >= run.dodgeChance) {
-            run.hp -= 18 * run.dmgTakenMult * dt;
-            if (run.hp <= 0) {
-              if ((sk('rewind_lethal') > 0 && Math.random() < sk('rewind_lethal') * 0.25) || (psk('p_secret_ab') > 0 && Math.random() < psk('p_secret_ab') * 0.20)) {
-                run.hp = run.maxHp * 0.4;
-                addText(run.x, run.y - 30, 'REWIND!', '#818cf8', 18);
-              } else { endRun(); return; }
-            }
-          }
-        }
+        if (Math.hypot(e.x - run.x, e.y - run.y) < e.r + 16) takeDamage((32 + run.round * 6) * dt);
       }
 
+      // Boss with Escalating Abilities
       if (run.boss) {
         const b = run.boss;
         const a = Math.atan2(run.y - b.y, run.x - b.x);
-        b.x += Math.cos(a) * b.speed * dt;
-        b.y += Math.sin(a) * b.speed * dt;
-        if (Math.hypot(b.x - run.x, b.y - run.y) < b.r + 16) {
-          run.hp -= 30 * run.dmgTakenMult * dt;
-          if (run.hp <= 0) { endRun(); return; }
+        if (b.dashTime > 0) {
+          b.dashTime -= dt;
+          b.x += b.dashVx * dt; b.y += b.dashVy * dt;
+        } else {
+          b.x += Math.cos(a) * b.speed * dt;
+          b.y += Math.sin(a) * b.speed * dt;
         }
+        b.shootTimer -= dt;
+        if (b.shootTimer <= 0) {
+          b.shootTimer = Math.max(0.85, 1.9 - run.round * 0.12);
+          run.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 7, life: 3, fromBoss: true });
+        }
+        b.radialTimer -= dt;
+        if (b.radialTimer <= 0) {
+          b.radialTimer = Math.max(2.0, 3.8 - run.round * 0.15);
+          const count = 8 + Math.min(8, run.round * 2);
+          for (let k = 0; k < count; k++) {
+            const ra = (k / count) * Math.PI * 2;
+            run.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(ra) * 185, vy: Math.sin(ra) * 185, r: 6, life: 3.2, fromBoss: true });
+          }
+        }
+        if (run.round >= 2) {
+          b.dashTimer -= dt;
+          if (b.dashTimer <= 0 && b.dashTelegraph <= 0) {
+            b.dashTelegraph = 0.55;
+            b.dashVx = Math.cos(a) * 340; b.dashVy = Math.sin(a) * 340;
+          } else if (b.dashTelegraph > 0) {
+            b.dashTelegraph -= dt;
+            if (b.dashTelegraph <= 0) {
+              b.dashTime = 0.45;
+              b.dashTimer = 4.2;
+            }
+          }
+        }
+        if (run.round >= 3) {
+          b.minionTimer -= dt;
+          if (b.minionTimer <= 0) {
+            b.minionTimer = 6.5;
+            spawnAsteroid(true, 'mini');
+          }
+        }
+        if (Math.hypot(b.x - run.x, b.y - run.y) < b.r + 16) takeDamage((45 + run.round * 8) * dt);
         document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
       }
 
+      // Enemy Bullets
+      for (let i = run.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = run.enemyBullets[i];
+        eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
+        if (run.arena && !eb.fromBoss && Math.hypot(eb.x - run.arena.x, eb.y - run.arena.y) <= run.arena.r) {
+          spawnBurst(eb.x, eb.y, '#f43f5e', 4);
+          run.enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(eb.x - run.x, eb.y - run.y) < eb.r + 14) {
+          takeDamage(12 + run.round * 3);
+          run.enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (eb.life <= 0) run.enemyBullets.splice(i, 1);
+      }
+
+      // Player Bullets
       for (let i = run.bullets.length - 1; i >= 0; i--) {
         const b = run.bullets[i];
         b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
         let hit = false;
-        if (run.boss && Math.hypot(run.boss.x - b.x, run.boss.y - b.y) < run.boss.r + b.r) {
-          damageTarget(run.boss, b.dmg, b.crit, b.w); hit = true;
+        if (run.boss && Math.hypot(b.x - run.boss.x, b.y - run.boss.y) < run.boss.r + b.r) {
+          damageTarget(run.boss, b.dmg, b.crit, b.w);
+          hit = true;
         } else {
-          for (const e of run.enemies) {
-            if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
-              damageTarget(e, b.dmg, b.crit, b.w); hit = true; break;
+          for (const e of [...run.enemies]) {
+            if (!e._dead && Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
+              damageTarget(e, b.dmg, b.crit, b.w);
+              hit = true;
+              break;
             }
           }
         }
@@ -1212,12 +1335,14 @@
         if (b.life <= 0) run.bullets.splice(i, 1);
       }
 
+      // XP Gems (Global Magnet pulls ALL missed XP!)
       for (let i = run.gems.length - 1; i >= 0; i--) {
         const g = run.gems[i];
         const d = Math.hypot(g.x - run.x, g.y - run.y);
-        if (d < run.magnet) {
-          g.x += ((run.x - g.x) / Math.max(1, d)) * 280 * dt;
-          g.y += ((run.y - g.y) / Math.max(1, d)) * 280 * dt;
+        if (run.globalMagnetTimer > 0 || d < run.magnet) {
+          const pullSpd = run.globalMagnetTimer > 0 ? 640 : 300;
+          g.x += ((run.x - g.x) / Math.max(1, d)) * pullSpd * dt;
+          g.y += ((run.y - g.y) / Math.max(1, d)) * pullSpd * dt;
         }
         if (d < 22) {
           run.xp += g.xp;
@@ -1225,17 +1350,26 @@
           if (run.xp >= run.xpNext) {
             run.xp -= run.xpNext;
             run.level += 1;
-            run.xpNext = Math.round(run.xpNext * 1.28);
+            run.xpNext = Math.round(run.xpNext * 1.42);
             showLevelUp(false);
           }
         }
       }
 
+      // Supply Crates
       for (let i = run.chests.length - 1; i >= 0; i--) {
         const c = run.chests[i];
-        if (Math.hypot(c.x - run.x, c.y - run.y) < 34) {
+        if (Math.hypot(c.x - run.x, c.y - run.y) < 38) {
           run.chests.splice(i, 1);
-          if (c.isLevelChest) showLevelUp(true);
+          if (c.isLevelChest) { showLevelUp(true); continue; }
+          const roll = Math.random();
+          run.reloading = false;
+          run.reloadSpeedMult += 0.12;
+          run.ammo = run.maxAmmo;
+          if (roll < 0.28) { run.globalMagnetTimer = 8; addText(run.x, run.y - 42, '🧲 GLOBAL XP MAGNET + RELOAD!', '#38bdf8', 13); }
+          else if (roll < 0.56) { run.rapidBuffTimer = 9; addText(run.x, run.y - 42, '⚡ RAPID FIRE + RELOAD!', '#fde047', 13); }
+          else if (roll < 0.82) { run.overdriveBuffTimer = 9; addText(run.x, run.y - 42, '💥 OVERDRIVE DMG + RELOAD!', '#f97316', 13); }
+          else { run.hp = Math.min(run.maxHp, run.hp + run.maxHp * 0.4); addText(run.x, run.y - 42, '💚 HULL HEALED + RELOAD!', '#4ade80', 13); }
         }
       }
 
@@ -1244,6 +1378,7 @@
       run.slashes = run.slashes.filter(s => { s.life -= dt; return s.life > 0; });
       run.bolts = run.bolts.filter(b => { b.life -= dt; return b.life > 0; });
 
+      // Update HUD
       document.getElementById('hud-lvl').textContent = run.level;
       document.getElementById('hud-round').textContent = run.round;
       document.getElementById('hud-shards').textContent = run.shardsEarned;
@@ -1251,8 +1386,20 @@
       document.getElementById('hud-xp-bar').style.width = `${Math.min(100, (run.xp / run.xpNext) * 100)}%`;
       const secs = Math.max(0, Math.ceil(run.roundTime));
       document.getElementById('hud-timer').textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+      document.getElementById('hud-ammo').textContent = !Number.isFinite(run.maxAmmo) ? '∞' : (run.reloading ? `RELOAD ${run.reloadTimer.toFixed(1)}s` : `${run.ammo}/${run.maxAmmo}`);
+      const dashEl = document.getElementById('hud-dash');
+      if (dashEl) {
+        dashEl.textContent = run.dashCooldown > 0 ? `${run.dashCooldown.toFixed(1)}s` : 'READY';
+        dashEl.style.color = run.dashCooldown > 0 ? '#94a3b8' : '#4ade80';
+      }
+      const buffs = [];
+      if (run.globalMagnetTimer > 0) buffs.push(`<span class="buff-pill">🧲 ${run.globalMagnetTimer.toFixed(0)}s</span>`);
+      if (run.rapidBuffTimer > 0) buffs.push(`<span class="buff-pill">⚡ ${run.rapidBuffTimer.toFixed(0)}s</span>`);
+      if (run.overdriveBuffTimer > 0) buffs.push(`<span class="buff-pill">💥 ${run.overdriveBuffTimer.toFixed(0)}s</span>`);
+      document.getElementById('hud-buffs').innerHTML = buffs.join('');
     }
 
+    // --- DRAW ---
     function draw() {
       ctx.fillStyle = '#030712';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1265,24 +1412,29 @@
       for (const s of stars) {
         const sx = ((s.x - ox * s.p) % canvas.width + canvas.width) % canvas.width;
         const sy = ((s.y - oy * s.p) % canvas.height + canvas.height) % canvas.height;
-        ctx.globalAlpha = 0.4 + s.p * 0.6;
+        ctx.globalAlpha = 0.35 + s.p * 0.65;
         ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-
       if (!run) return;
-      ctx.save();
-      ctx.translate(cx - run.x, cy - run.y);
 
-      for (const st of stations) {
-        ctx.save(); ctx.translate(st.x, st.y); ctx.rotate(st.rot);
-        ctx.strokeStyle = 'rgba(100,116,139,0.22)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(0, 0, 55, 0.3, Math.PI * 1.6); ctx.stroke();
+      ctx.save();
+      const sxShake = run.shakeTime > 0 ? (Math.random() - 0.5) * run.shakeMag * 2 : 0;
+      const syShake = run.shakeTime > 0 ? (Math.random() - 0.5) * run.shakeMag * 2 : 0;
+      ctx.translate(cx - run.x + sxShake, cy - run.y + syShake);
+      for (const sat of satellites) {
+        sat.rot += sat.vrot * 0.004;
+        ctx.save(); ctx.translate(sat.x, sat.y); ctx.rotate(sat.rot);
+        ctx.fillStyle = 'rgba(30,58,138,0.45)';
+        ctx.fillRect(-38, -8, 22, 16);
+        ctx.fillRect(16, -8, 22, 16);
+        ctx.fillStyle = 'rgba(148,163,184,0.38)';
+        ctx.fillRect(-10, -10, 20, 20);
         ctx.restore();
       }
 
       if (run.arena) {
-        ctx.strokeStyle = 'rgba(244,63,94,0.55)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+        ctx.strokeStyle = 'rgba(244,63,94,0.6)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
         ctx.beginPath(); ctx.arc(run.arena.x, run.arena.y, run.arena.r, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -1292,16 +1444,28 @@
       ctx.setLineDash([]);
 
       for (const g of run.gems) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(g.x, g.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = g.tier === 3 ? '#fbbf24' : (g.tier === 2 ? '#4ade80' : '#38bdf8');
+        ctx.beginPath(); ctx.arc(g.x, g.y, g.tier === 3 ? 6.5 : (g.tier === 2 ? 5.5 : 4.5), 0, Math.PI * 2); ctx.fill();
       }
+
+      // Space-Themed Satellite Supply Crates
       for (const c of run.chests) {
-        ctx.fillStyle = c.isLevelChest ? '#fbbf24' : '#38bdf8';
-        ctx.fillRect(c.x - 10, c.y - 10, 20, 20);
+        const pulse = 0.7 + Math.sin(Date.now() * 0.008) * 0.3;
+        ctx.save(); ctx.translate(c.x, c.y);
+        ctx.strokeStyle = c.isLevelChest ? `rgba(251,191,36,${pulse})` : `rgba(56,189,248,${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(Date.now() * 0.006) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-26, -6, 14, 12); ctx.fillRect(12, -6, 14, 12);
+        ctx.fillStyle = '#334155'; ctx.fillRect(-12, -11, 24, 22);
+        ctx.fillStyle = c.isLevelChest ? '#fbbf24' : '#38bdf8'; ctx.fillRect(-6, -5, 12, 10);
+        ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -20); ctx.stroke();
+        ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(0, -21, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
+
       for (const e of run.enemies) {
         ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot);
-        ctx.fillStyle = e.freeze > 0 ? '#67e8f9' : (e.burn > 0 ? '#f97316' : (e.poison > 0 ? '#4ade80' : e.color));
+        ctx.fillStyle = e.burn > 0 ? '#f97316' : (e.freeze > 0 ? '#7dd3fc' : (e.poison > 0 ? '#4ade80' : e.color));
         ctx.beginPath();
         for (let k = 0; k < 7; k++) {
           const ang = (k / 7) * Math.PI * 2;
@@ -1310,47 +1474,132 @@
           else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
         }
         ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
-      if (run.boss) {
-        const b = run.boss;
-        ctx.save(); ctx.translate(b.x, b.y);
-        ctx.fillStyle = '#475569';
-        ctx.beginPath(); ctx.ellipse(0, 0, b.r, b.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(0, -10, b.r * 0.48, Math.PI, 0); ctx.fill();
+        if (e.burn > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke(); }
         ctx.restore();
       }
 
+      if (run.boss) {
+        const b = run.boss;
+        if (b.dashTelegraph > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244,63,94,0.85)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x + b.dashVx * 0.5, b.y + b.dashVy * 0.5);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.ellipse(0, 0, b.r, b.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -10, b.r * 0.48, Math.PI, 0); ctx.fill();
+        ctx.restore();
+      }
+
+      // Enemy Bullets
+      for (const eb of run.enemyBullets) {
+        ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Chibi Astronaut Avatar + Reload Arc + Held Weapon Visuals
       ctx.save(); ctx.translate(run.x, run.y);
-      ctx.fillStyle = run.char.color;
-      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      if (run.reloading) {
+        const p = Math.max(0, Math.min(1, 1 - run.reloadTimer / Math.max(0.01, run.reloadDuration)));
+        ctx.strokeStyle = 'rgba(15,23,42,0.8)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 27, -Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();
+      }
+      const bob = Math.sin(Date.now() * 0.008) * 1.6;
+      const facingLeft = Math.cos(run.aimAngle) < 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 17, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(0, bob);
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(facingLeft ? 8 : -14, -6, 7, 14, 3); ctx.fill();
+      ctx.fillStyle = run.char.accent; ctx.beginPath(); ctx.arc(facingLeft ? 11.5 : -10.5, 9 + Math.random() * 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = run.char.color; ctx.beginPath(); ctx.roundRect(-9, 3, 18, 12, 6); ctx.fill();
+      ctx.fillStyle = run.char.accent; ctx.fillRect(-4, 7, 8, 3);
+      const hg = ctx.createRadialGradient(-4, -8, 2, 0, -2, 16);
+      hg.addColorStop(0, '#fff'); hg.addColorStop(0.25, run.char.color); hg.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -3, 13.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.roundRect(-9.5, -8.5, 19, 10.5, 5); ctx.fill();
+      const ex = Math.cos(run.aimAngle) * 1.5, ey = Math.sin(run.aimAngle) * 0.8;
       ctx.fillStyle = run.char.accent;
-      ctx.beginPath(); ctx.arc(Math.cos(run.aimAngle) * 5, Math.sin(run.aimAngle) * 5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-4 + ex, -3 + ey, 2.2, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4 + ex, -3 + ey, 2.2, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-4.7 + ex, -4.1 + ey, 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(3.3 + ex, -4.1 + ey, 0.9, 0, Math.PI * 2); ctx.fill();
+      if (run.char.id === 'nova') {
+        ctx.strokeStyle = run.char.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, -22); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, -23, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (run.char.id === 'pyro') {
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(0, -23); ctx.lineTo(6, -14); ctx.closePath(); ctx.fill();
+      } else if (run.char.id === 'void') {
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.moveTo(-11, -10); ctx.lineTo(-15, -20); ctx.lineTo(-5, -15); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(11, -10); ctx.lineTo(15, -20); ctx.lineTo(5, -15); ctx.closePath(); ctx.fill();
+      }
+      ctx.save(); ctx.rotate(run.aimAngle);
+      const wt = run.weapon1.type;
+      if (wt === 'crossbow') {
+        ctx.fillStyle = '#78350f'; ctx.fillRect(8, -2.5, 16, 5);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(18, 0, 9, -1.4, 1.4); ctx.stroke();
+      } else if (wt === 'flame') {
+        ctx.fillStyle = '#334155'; ctx.fillRect(8, -3, 18, 6);
+        ctx.fillStyle = '#f97316'; ctx.fillRect(10, 3, 9, 5);
+      } else if (wt === 'cannon') {
+        ctx.fillStyle = '#475569'; ctx.fillRect(8, -5.5, 22, 11);
+      } else if (wt === 'laser') {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(8, -3.5, 24, 7);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(14, -1.5, 16, 3);
+      } else if (wt === 'melee') {
+        ctx.fillStyle = '#334155'; ctx.fillRect(6, -2.5, 8, 5);
+        ctx.fillStyle = run.weapon1.color; ctx.fillRect(14, -2, 18, 4);
+      } else {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(8, -4, 18, 8);
+        ctx.fillStyle = run.weapon1.color; ctx.fillRect(12, -1.5, 12, 3);
+      }
+      if (run.muzzleFlash > 0 && wt !== 'melee') {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(28, 0, 6 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
       ctx.restore();
 
       for (const s of run.slashes) {
-        ctx.strokeStyle = s.color; ctx.lineWidth = 8; ctx.globalAlpha = s.life / 0.18;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.75, s.angle - 0.8, s.angle + 0.8); ctx.stroke();
+        const ha = s.halfArc || 0.8;
+        ctx.strokeStyle = s.color; ctx.lineWidth = 8 + (run.meleeRangeBonus || 0) * 0.08; ctx.globalAlpha = s.life / 0.18;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.75, s.angle - ha, s.angle + ha); ctx.stroke();
         ctx.globalAlpha = 1;
       }
+
+      // Jagged Glowing Chain Lightning Arcs
       for (const b of run.bolts) {
-        ctx.strokeStyle = b.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.globalAlpha = b.life / 0.18;
+        ctx.strokeStyle = b.color; ctx.lineWidth = 5;
+        ctx.beginPath(); b.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); b.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+        ctx.globalAlpha = 1;
       }
+
       for (const b of run.bullets) {
-        ctx.fillStyle = b.color;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
       }
+
       for (const p of run.particles) {
         ctx.fillStyle = p.color; ctx.globalAlpha = p.life / 0.45;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
+
       for (const t of run.texts) {
         ctx.fillStyle = t.color; ctx.font = `900 ${t.size}px Inter`; ctx.textAlign = 'center';
         ctx.fillText(t.txt, t.x, t.y);
       }
+
       ctx.restore();
     }
 
@@ -1363,333 +1612,171 @@
     }
     requestAnimationFrame(loop);
 
-    // --- RADIAL SNOWFLAKE TREE RENDERER ---
-    const tooltipEl = document.getElementById('radial-tooltip');
-    let tooltipNodeMap = {};
+    // --- RADIAL TREE RENDERER WITH PAN, ZOOM & TWO-CLICK BUY ---
+    let treeZoom = 0.62, treePanX = 0, treePanY = 0;
+    let selectedTreeNode = null;
+    const tooltip = document.getElementById('tree-tooltip');
 
-    function showNodeTooltip(ev, key) {
-      const info = tooltipNodeMap[key];
-      if (!info) return;
-      const { n, rank, cost, maxed, afford, icon, branchName, color } = info;
-      tooltipEl.innerHTML = `
-        <div style="font-size:10px;font-weight:900;color:${color};text-transform:uppercase;letter-spacing:0.06em;">${branchName}</div>
-        <div style="font-size:13px;font-weight:900;color:#fff;margin-top:2px;">${n.name}</div>
-        <div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.35;">${n.desc}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:900;">
-          <span style="color:#94a3b8;">Rank ${rank}/${n.max}</span>
-          <span style="color:${maxed ? '#fbbf24' : (afford ? '#67e8f9' : '#f87171')};">${maxed ? 'MAXED' : `${icon}${cost} ${afford ? '• Click to Buy' : ''}`}</span>
+    function showNodeTooltip(n, isPrestige, store, currencyIcon, anchorX, anchorY, isSelected) {
+      const rank = store[n.id] || 0;
+      const maxed = rank >= n.max;
+      const locked = n.req && (store[n.req] || 0) === 0;
+      const cost = isPrestige ? n.baseCost : Math.round(n.baseCost * Math.pow(1.45, rank));
+      const hint = maxed
+        ? ''
+        : (locked
+          ? '<div style="font-size:11px;color:#fb7185;margin-top:4px;">Unlock previous node first</div>'
+          : (isSelected ? '<div style="font-size:11px;font-weight:800;color:#4ade80;margin-top:4px;">Click again to buy!</div>' : '<div style="font-size:11px;color:#94a3b8;margin-top:4px;">Click to preview</div>'));
+      tooltip.innerHTML = `<div style="font-weight:900;color:${n.color};">${n.icon} ${n.name} (${rank}/${n.max})</div><div style="color:#cbd5e1;margin:4px 0;">${n.desc}</div><div style="font-weight:800;color:#fde047;">${maxed ? 'MAXED' : `Cost: ${currencyIcon}${cost}`}</div>${hint}`;
+      const left = Math.min(window.innerWidth - 260, Math.max(12, anchorX + 14));
+      const top = Math.min(window.innerHeight - 130, Math.max(12, anchorY + 14));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+      tooltip.classList.remove('hidden');
+    }
+
+    function renderRadialTree(container, nodes, isPrestige) {
+      const store = isPrestige ? save.prestigeSkills : save.skills;
+      const currencyIcon = isPrestige ? '🪙' : '💎';
+      const lines = nodes.map(n => {
+        if (!n.req) return `<line x1="1000" y1="1000" x2="${n.x}" y2="${n.y}" stroke="${(store[n.id] || 0) > 0 ? n.color : '#334155'}" stroke-width="2.5" stroke-opacity="0.7" />`;
+        const p = nodes.find(x => x.id === n.req);
+        if (!p) return '';
+        return `<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="${(store[p.id] || 0) > 0 ? n.color : '#334155'}" stroke-width="2" stroke-opacity="0.7" />`;
+      }).join('');
+
+      const btns = nodes.map(n => {
+        const rank = store[n.id] || 0;
+        const maxed = rank >= n.max;
+        const locked = n.req && (store[n.req] || 0) === 0;
+        const isSel = selectedTreeNode && selectedTreeNode.id === n.id && selectedTreeNode.isPrestige === isPrestige;
+        const cls = [maxed ? 'maxed' : (rank > 0 ? 'unlocked' : (locked ? 'locked' : '')), isSel ? 'selected' : ''].filter(Boolean).join(' ');
+        return `<button class="tree-node ${cls}" data-id="${n.id}" data-prestige="${isPrestige ? 1 : 0}" style="left:${n.x}px;top:${n.y}px;border-color:${rank > 0 ? n.color : ''};">${n.icon}<span class="badge">${rank}/${n.max}</span></button>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:12px;color:#cbd5e1;">Drag to pan • Scroll to zoom • Click once to inspect • Click again to buy</div>
+          ${isPrestige ? `<button id="btn-open-prestige" class="btn btn-amber">✨ Ascend / Prestige</button>` : ''}
         </div>
-      `;
-      tooltipEl.style.borderColor = color;
-      tooltipEl.classList.remove('hidden');
-      moveNodeTooltip(ev);
-    }
-    function moveNodeTooltip(ev) {
-      if (tooltipEl.classList.contains('hidden')) return;
-      const x = Math.min(window.innerWidth - 240, ev.clientX + 14);
-      const y = Math.min(window.innerHeight - 135, ev.clientY + 14);
-      tooltipEl.style.left = `${Math.max(8, x)}px`;
-      tooltipEl.style.top = `${Math.max(8, y)}px`;
-    }
-    function hideNodeTooltip() {
-      tooltipEl.classList.add('hidden');
-    }
+        <div class="tree-shell" id="tree-shell">
+          <div class="tree-controls">
+            <button class="btn" id="btn-zoom-in">+</button>
+            <button class="btn" id="btn-zoom-out">−</button>
+            <button class="btn" id="btn-zoom-reset">⟲</button>
+          </div>
+          <div class="tree-stage" id="tree-stage" style="transform: translate(calc(-50% + ${treePanX}px), calc(-50% + ${treePanY}px)) scale(${treeZoom});">
+            <svg class="tree-lines">${lines}</svg>
+            <div class="tree-core">${isPrestige ? '✨' : '🚀'}</div>
+            ${btns}
+          </div>
+        </div>`;
 
-    function applyRadialTransform(viewKey) {
-      const stage = document.getElementById('radial-stage');
-      if (!stage) return;
-      const v = treeView[viewKey];
-      stage.style.transform = `translate(calc(-50% + ${v.tx}px), calc(-50% + ${v.ty}px)) scale(${v.scale})`;
-    }
+      const stage = document.getElementById('tree-stage');
+      const shell = document.getElementById('tree-shell');
+      const applyTransform = () => { stage.style.transform = `translate(calc(-50% + ${treePanX}px), calc(-50% + ${treePanY}px)) scale(${treeZoom})`; };
+      document.getElementById('btn-zoom-in').onclick = () => { treeZoom = Math.min(1.5, treeZoom + 0.12); applyTransform(); };
+      document.getElementById('btn-zoom-out').onclick = () => { treeZoom = Math.max(0.32, treeZoom - 0.12); applyTransform(); };
+      document.getElementById('btn-zoom-reset').onclick = () => { treeZoom = 0.62; treePanX = 0; treePanY = 0; applyTransform(); };
+      if (isPrestige) document.getElementById('btn-open-prestige').onclick = () => document.getElementById('prestige-modal').classList.remove('hidden');
 
-    function bindRadialPanZoom(viewKey) {
-      const wrap = document.getElementById('radial-wrap');
-      if (!wrap) return;
-      const v = treeView[viewKey];
-      let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+      let dragging = false, sx = 0, sy = 0;
+      shell.onpointerdown = e => {
+        if (e.target.closest('.tree-node') || e.target.closest('.tree-controls')) return;
+        selectedTreeNode = null;
+        tooltip.classList.add('hidden');
+        container.querySelectorAll('.tree-node.selected').forEach(el => el.classList.remove('selected'));
+        dragging = true; sx = e.clientX - treePanX; sy = e.clientY - treePanY;
+      };
+      window.onpointermove = e => { if (!dragging) return; treePanX = e.clientX - sx; treePanY = e.clientY - sy; applyTransform(); };
+      window.onpointerup = () => { dragging = false; };
+      shell.onwheel = e => { e.preventDefault(); treeZoom = Math.max(0.32, Math.min(1.5, treeZoom + (e.deltaY < 0 ? 0.08 : -0.08))); applyTransform(); };
 
-      wrap.addEventListener('wheel', e => {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.1 : -0.1;
-        v.scale = Math.max(0.32, Math.min(1.65, +(v.scale + delta).toFixed(2)));
-        applyRadialTransform(viewKey);
-      }, { passive: false });
-
-      wrap.addEventListener('pointerdown', e => {
-        if (e.target.closest('.r-node') || e.target.closest('.radial-controls')) return;
-        dragging = true;
-        sx = e.clientX; sy = e.clientY;
-        stx = v.tx; sty = v.ty;
-        wrap.setPointerCapture(e.pointerId);
-      });
-      wrap.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        v.tx = stx + (e.clientX - sx);
-        v.ty = sty + (e.clientY - sy);
-        applyRadialTransform(viewKey);
-      });
-      wrap.addEventListener('pointerup', () => { dragging = false; });
-      wrap.addEventListener('pointercancel', () => { dragging = false; });
-    }
-
-    window.zoomRadial = (viewKey, delta) => {
-      const v = treeView[viewKey];
-      v.scale = Math.max(0.32, Math.min(1.65, +(v.scale + delta).toFixed(2)));
-      applyRadialTransform(viewKey);
-    };
-    window.resetRadial = (viewKey) => {
-      const v = treeView[viewKey];
-      v.scale = viewKey === 'tree' ? 0.56 : 0.62;
-      v.tx = 0; v.ty = 0;
-      applyRadialTransform(viewKey);
-    };
-
-    // Unique icon map for every Skill Tree & Prestige Tree upgrade
-    const NODE_ICONS = {
-      // 1. Firepower
-      dmg: '💥', crit: '🎯', crit_mult: '💢', armor_pen: '🗡️', explosive_bullets: '💣',
-      ricochet: '↩️', pierce: '📌', execute: '🪓', overkill: '🌋', tenth_shot: '🔟',
-      // 2. Projectile Mastery
-      extra_proj: '🔀', proj_size: '🔎', proj_speed: '🚀', proj_life: '⏳', homing: '🧭',
-      splitting: '🌿', orbiting: '🪐', returning: '🪃', bullet_trails: '☄️', impact_explode: '🎆',
-      // 3. Elemental Damage
-      burn: '🔥', ice_freeze: '❄️', chain: '⚡', poison_dmg: '☠️', plasma_exp: '🔮',
-      radiation: '☢️', multi_elem: '🌈', elem_combo: '⚗️', shatter: '💎', spread_fire: '🧨',
-      // 4. Defence
-      hp: '❤️', armour: '🛡️', dmg_red: '🧱', regen: '💚', shield_cap: '🔵',
-      shield_rech: '🔋', dodge: '🌀', reflect: '🪞', crowd_res: '🏰', invuln: '✨',
-      // 5. Mobility
-      move: '👟', sprint: '🏃', dash_dist: '💨', dash_cd: '⏱️', dash_charges: '⚡',
-      move_dmg: '🏎️', exp_trail: '🧨', dash_dmg: '🐏', dodge_dmg: '🥷',
-      // 6. Companions & Drones
-      drone_atk: '🤖', drone_heal: '🚑', drone_shield: '🛸', drone_exp: '🚀', drone_lit: '🔌',
-      drone_spd: '⏩', drone_slots: '➕', drone_inherit: '👁️', drone_evolve: '🧬', drone_swarm: '🐝',
-      // 7. Abilities
-      ab_orbital: '🛰️', ab_meteor: '☄️', ab_storm: '⛈️', ab_blackhole: '🕳️', ab_turret: '🗼',
-      ab_mines: '💣', ab_emp: '📡', ab_shock: '🌊', ab_frenzy: '😤', ab_ult: '🌟',
-      // 8. Soul Harvesting
-      xp_gain: '📘', xp_radius: '🧲', xp_elite: '👹', heal_kill: '🩸', kill_streak: '🔥',
-      soul_exp: '👻', boss_buff: '🏆', xp_dup: '👯',
-      // 9. Loot & Economy
-      shard: '💰', loot_rarity: '🎲', more_choices: '🃏', reroll: '🔄', free_upg: '🎁',
-      boss_reward: '👑', double_drop: '✌️', chest_bonus: '🧰', item_slots: '🎒',
-      // 10. Enemy Manipulation
-      enemy_slow: '🐌', enemy_weak: '🩹', elite_dmg: '🎯', spawn_dmg: '⚠️', death_exp: '💀',
-      shared_dmg: '🔗', boss_dmg: '🐉', convert_ally: '🧠',
-      // 11. Risk & Reward
-      low_hp_dmg: '😡', trade_hp: '🩸', glass_cannon: '🥃', more_enemies: '🐜', less_hp_xp: '📜',
-      crowd_dmg: '⚔️', no_hit_bonus: '🧼', run_pact: '⚖️',
-      // 12. Reality Manipulation
-      slow_time: '🕰️', global_proj: '⚡', temp_freeze: '🧊', reverse_move: '⏪', teleport_enemy: '🚪',
-      dup_proj: '🪞', gravity_well: '🌀', reduce_cd: '⏲️', rewind_lethal: '⏮️',
-
-      // Prestige: 1. Ascension
-      p_dmg: '⚔️', p_hp: '💖', p_start_lvl: '📈', p_choices: '🗂️', p_crit: '🎯', p_currency: '🪙',
-      // Prestige: 2. Cosmic Evolution
-      p_new_elem: '🌋', p_new_wep: '🔫', p_new_enemy: '👽', p_new_boss: '👾', p_evo_paths: '🧬', p_maps: '🗺️',
-      // Prestige: 3. Ancient Technology
-      p_drone_slot: '🤖', p_dual: '👯', p_turret: '🗼', p_targeting: '🔭', p_exp_mod: '🧪', p_wep_evo: '🛠️',
-      // Prestige: 4. Soul Mastery
-      p_xp: '📚', p_soul_drop: '💧', p_soul_ab: '👻', p_streak: '🔥', p_soul_conv: '⚗️',
-      // Prestige: 5. Wealth
-      p_coin: '💵', p_shop_inv: '🏪', p_cheaper: '🏷️', p_start_coins: '🏦', p_reroll: '♻️', p_merchants: '🧙',
-      // Prestige: 6. Forbidden Power
-      p_massive_dmg: '💣', p_curses: '😈', p_sac_hp: '🩸', p_corrupt: '🟣', p_mutations: '🦠', p_secret_ab: '🗝️',
-      // Prestige: 7. Simulation Control
-      p_spawn: '📶', p_diff: '💀', p_rewards: '🎁', p_wave_mod: '🌊', p_custom_diff: '🎚️', p_endless: '♾️',
-      // Prestige: 8. Rebirth
-      p_keep_upg: '📦', p_retain_lvl: '🔼', p_rand_ab: '🎰', p_pres_evo: '🛡️', p_start_bonus: '🌱',
-      // Prestige: 9. Dimensions
-      p_alt_uni: '🌌', p_enemy_beh: '🕸️', p_game_modes: '🎮', p_upg_pools: '🏺', p_alt_boss: '🐉', p_dim_rew: '💎',
-      // Prestige: 10. Godhood
-      p_ult_nodes: '🌞', p_overlimit: '🚀', p_global_mult: '🌐', p_unique_pass: '🪽', p_rare_upg: '🌠', p_layer2: '👑'
-    };
-
-    function renderRadialTree(viewKey, branches, allNodes, centerIcon, currencyIcon, getRank, getCost, onBuyFnName, canAffordFn) {
-      const CX = 1000, CY = 1000;
-      const lines = [];
-      const hubs = [];
-      const nodeEls = [];
-      tooltipNodeMap = {};
-
-      // Push the inner hub ring further out so adjacent branches never collide
-      const hubR = branches.length >= 12 ? 210 : 185;
-
-      branches.forEach((b, bIdx) => {
-        const angle = (bIdx / branches.length) * Math.PI * 2 - Math.PI / 2;
-        const cos = Math.cos(angle), sin = Math.sin(angle);
-        const px = -sin, py = cos; // perpendicular vector
-
-        const hx = CX + cos * hubR;
-        const hy = CY + sin * hubR;
-
-        const bNodes = allNodes.filter(n => n.branch === b.id);
-        const bOwned = bNodes.some(n => getRank(n) > 0);
-
-        lines.push(`<line x1="${CX}" y1="${CY}" x2="${hx}" y2="${hy}" stroke="${bOwned ? b.color : '#334155'}" stroke-width="${bOwned ? 3 : 2}" stroke-opacity="${bOwned ? 0.85 : 0.45}" />`);
-        hubs.push(`<div class="r-branch-hub" style="left:${hx}px;top:${hy}px;border-color:${b.color};box-shadow:0 0 12px ${b.color}55;" title="${b.name}">${b.icon}</div>`);
-
-        // Arrange nodes along the spoke with generous spacing & non-overlapping left/right sub-branches
-        let prevSpineX = hx, prevSpineY = hy;
-        let prevSpineLit = bOwned;
-
-        bNodes.forEach((n, i) => {
-          let nx, ny, parentX = prevSpineX, parentY = prevSpineY;
-          const pattern = i % 3;
-          const tier = Math.floor(i / 3);
-          const spineDist = hubR + 82 + tier * 145;
-
-          if (pattern === 0) {
-            // Center spine node
-            nx = CX + cos * spineDist;
-            ny = CY + sin * spineDist;
-            lines.push(`<line x1="${prevSpineX}" y1="${prevSpineY}" x2="${nx}" y2="${ny}" stroke="${prevSpineLit ? b.color : '#334155'}" stroke-width="${prevSpineLit ? 3 : 2}" stroke-opacity="${prevSpineLit ? 0.85 : 0.45}" />`);
-            prevSpineX = nx;
-            prevSpineY = ny;
-            prevSpineLit = getRank(n) > 0;
+      container.querySelectorAll('.tree-node').forEach(btn => {
+        const id = btn.dataset.id;
+        const n = nodes.find(x => x.id === id);
+        btn.onclick = e => {
+          const isSame = selectedTreeNode && selectedTreeNode.id === id && selectedTreeNode.isPrestige === isPrestige;
+          if (isSame) {
+            if (isPrestige) window.buyPrestige(id);
+            else window.buySkill(id);
+            const updatedBtn = container.querySelector(`.tree-node[data-id="${id}"]`);
+            if (updatedBtn) {
+              const rect = updatedBtn.getBoundingClientRect();
+              showNodeTooltip(n, isPrestige, isPrestige ? save.prestigeSkills : save.skills, currencyIcon, rect.right, rect.top, true);
+            }
           } else {
-            // Side sub-branch (left = -1, right = +1) scaled slightly wider as radius grows
-            const side = pattern === 1 ? -1 : 1;
-            const spread = 48 + tier * 8;
-            const outDist = spineDist + 42;
-            nx = CX + cos * outDist + px * spread * side;
-            ny = CY + sin * outDist + py * spread * side;
-            lines.push(`<line x1="${parentX}" y1="${parentY}" x2="${nx}" y2="${ny}" stroke="${prevSpineLit ? b.color : '#334155'}" stroke-width="${prevSpineLit ? 2.5 : 1.5}" stroke-opacity="${prevSpineLit ? 0.8 : 0.4}" />`);
+            selectedTreeNode = { id, isPrestige };
+            container.querySelectorAll('.tree-node.selected').forEach(el => el.classList.remove('selected'));
+            btn.classList.add('selected');
+            const rect = btn.getBoundingClientRect();
+            showNodeTooltip(n, isPrestige, store, currencyIcon, rect.right, rect.top, true);
           }
-
-          const rank = getRank(n);
-          const cost = getCost(n, rank);
-          const maxed = rank >= n.max;
-          const afford = canAffordFn(cost);
-          const key = `${viewKey}_${n.id}`;
-          const nodeIcon = NODE_ICONS[n.id] || b.icon;
-          tooltipNodeMap[key] = { n, rank, cost, maxed, afford, icon: currencyIcon, branchName: b.name, color: b.color };
-
-          const borderColor = maxed ? '#fbbf24' : (rank > 0 ? b.color : 'rgba(148,163,184,0.42)');
-          const glow = rank > 0 ? `box-shadow:0 0 14px ${b.color}88;` : '';
-          nodeEls.push(
-            `<button class="r-node ${rank > 0 ? 'owned' : ''} ${maxed ? 'maxed' : ''} ${!maxed && !afford && rank === 0 ? 'locked' : ''}"
-              style="left:${nx}px;top:${ny}px;border-color:${borderColor};${glow}"
-              onclick="${onBuyFnName}('${n.id}')"
-              onmouseenter="showNodeTooltip(event,'${key}')"
-              onmousemove="moveNodeTooltip(event)"
-              onmouseleave="hideNodeTooltip()">
-              <span>${nodeIcon}</span>
-              ${rank > 0 ? `<span class="r-rank">${rank}</span>` : ''}
-            </button>`
-          );
-        });
+        };
+        btn.onmouseenter = e => {
+          if (selectedTreeNode) return;
+          showNodeTooltip(n, isPrestige, store, currencyIcon, e.clientX, e.clientY, false);
+        };
+        btn.onmousemove = e => {
+          if (selectedTreeNode) return;
+          tooltip.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, e.clientX + 14))}px`;
+          tooltip.style.top = `${Math.min(window.innerHeight - 130, Math.max(12, e.clientY + 14))}px`;
+        };
+        btn.onmouseleave = () => {
+          if (!selectedTreeNode) tooltip.classList.add('hidden');
+        };
       });
-
-      const v = treeView[viewKey];
-      return `
-        <div id="radial-wrap" class="radial-wrap">
-          <div class="radial-hint">🖱️ Drag to pan • Scroll to zoom • Hover node for info • Click to buy</div>
-          <div class="radial-controls">
-            <button onclick="zoomRadial('${viewKey}', 0.14)">➕</button>
-            <button onclick="zoomRadial('${viewKey}', -0.14)">➖</button>
-            <button onclick="resetRadial('${viewKey}')">⌖ Center</button>
-          </div>
-          <div id="radial-stage" class="radial-stage" style="transform: translate(calc(-50% + ${v.tx}px), calc(-50% + ${v.ty}px)) scale(${v.scale});">
-            <svg class="radial-svg" viewBox="0 0 2000 2000">${lines.join('')}</svg>
-            <div class="radial-core">${centerIcon}</div>
-            ${hubs.join('')}
-            ${nodeEls.join('')}
-          </div>
-        </div>
-      `;
     }
 
     function renderHub() {
-      hideNodeTooltip();
+      tooltip.classList.add('hidden');
       const nameInput = document.getElementById('profile-name-input');
-      if (nameInput && document.activeElement !== nameInput) {
-        nameInput.value = save.profileName || 'Pilot';
-      }
+      if (nameInput && document.activeElement !== nameInput) nameInput.value = save.profileName || 'Pilot';
       document.getElementById('hub-shards').textContent = save.shards;
       document.getElementById('hub-tokens').textContent = save.tokens;
       document.getElementById('hub-prestige').textContent = save.prestige;
-
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.toggle('border-cyan-400', b.dataset.tab === activeTab);
-        b.classList.toggle('text-white', b.dataset.tab === activeTab);
-      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
 
       const el = document.getElementById('hub-content');
-      if (activeTab === 'tree') {
-        el.innerHTML = renderRadialTree(
-          'tree',
-          SKILL_BRANCHES,
-          SKILL_NODES,
-          '⚡',
-          '💎',
-          n => save.skills[n.id] || 0,
-          (n, r) => getSkillCost(n, r),
-          'buySkill',
-          cost => save.shards >= cost
-        );
-        bindRadialPanZoom('tree');
-      } else if (activeTab === 'prestige') {
-        el.innerHTML = `
-          <div class="glass rounded-2xl p-3 border border-amber-500/40 mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div><div class="text-sm font-black text-amber-300">Prestige Tier ${save.prestige} • 10 Radial Branches</div><div class="text-[11px] text-slate-300">Spend Boss Tokens (🪙) earned from Round Bosses on permanent upgrades.</div></div>
-            <button onclick="document.getElementById('prestige-modal').classList.remove('hidden')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-2 rounded-xl">Ascend / Prestige</button>
-          </div>
-          ${renderRadialTree(
-            'prestige',
-            PRESTIGE_BRANCHES,
-            PRESTIGE_SKILLS,
-            '👑',
-            '🪙',
-            n => save.prestigeSkills[n.id] || 0,
-            n => n.cost,
-            'buyPrestige',
-            cost => save.tokens >= cost
-          )}`;
-        bindRadialPanZoom('prestige');
-      } else if (activeTab === 'chars') {
-        el.innerHTML = `<div class="grid">` + CHARACTERS.map(c => {
-          const owned = save.chars.includes(c.id);
-          const equipped = save.activeChar === c.id;
-          return `<div class="glass rounded-2xl p-4 border ${equipped ? 'border-cyan-400' : 'border-slate-700'} flex flex-col justify-between gap-2">
-            <div><div class="text-base font-black text-white">${c.name}</div><div class="text-xs text-slate-400">${c.desc}</div></div>
-            <button onclick="selectChar('${c.id}')" class="py-2 rounded-xl text-xs font-black ${equipped ? 'bg-cyan-500/20 text-cyan-300' : 'bg-violet-600 text-white'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `Buy 💎${c.cost}`)}</button>
-          </div>`;
+      if (activeTab === 'tree') renderRadialTree(el, SKILL_NODES, false);
+      else if (activeTab === 'prestige') renderRadialTree(el, PRESTIGE_NODES, true);
+      else if (activeTab === 'chars') {
+        el.innerHTML = `<div class="card-grid">` + CHARACTERS.map(c => {
+          const owned = save.chars.includes(c.id), equipped = save.activeChar === c.id;
+          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:15px;font-weight:900;">${c.name}</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${c.desc}</div></div><button onclick="selectChar('${c.id}')" class="btn ${equipped ? '' : 'btn-primary'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `Buy 💎${c.cost}`)}</button></div>`;
         }).join('') + `</div>`;
       } else if (activeTab === 'weapons') {
-        el.innerHTML = `<div class="grid">` + WEAPONS.map(w => {
-          const owned = save.weapons.includes(w.id);
-          const equipped = save.activeWeapon === w.id;
-          return `<div class="glass rounded-2xl p-3 border ${equipped ? 'border-cyan-400' : 'border-slate-700'} flex flex-col justify-between gap-2">
-            <div><div class="text-sm font-black text-white">${w.name}</div><div class="text-[10px] text-slate-400">DMG ${w.dmg} • ${w.type.toUpperCase()}</div></div>
-            <button onclick="selectWeapon('${w.id}')" class="py-1.5 rounded-xl text-xs font-black ${equipped ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-700 hover:bg-slate-600 text-white'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `💎${w.cost}`)}</button>
-          </div>`;
+        el.innerHTML = `<div class="card-grid">` + WEAPONS.map(w => {
+          const owned = save.weapons.includes(w.id), equipped = save.activeWeapon === w.id;
+          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:14px;font-weight:900;">${w.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">DMG ${w.dmg} • MAG ${Number.isFinite(w.mag) ? w.mag : '∞'} • ${w.type.toUpperCase()}</div></div><button onclick="selectWeapon('${w.id}')" class="btn ${equipped ? '' : 'btn-primary'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `💎${w.cost}`)}</button></div>`;
         }).join('') + `</div>`;
       } else if (activeTab === 'ach') {
-        el.innerHTML = `<div class="grid">` + ACHIEVEMENTS.map(a => {
+        el.innerHTML = `<div class="card-grid">` + ACHIEVEMENTS.map(a => {
           const done = save.unlockedAch.includes(a.id);
-          return `<div class="glass rounded-2xl p-4 border ${done ? 'border-emerald-500/60' : 'border-slate-700'}">
-            <div class="text-sm font-black ${done ? 'text-emerald-300' : 'text-white'}">${done ? '✅' : '🔒'} ${a.name}</div>
-            <div class="text-xs text-slate-400">${a.desc} • Reward: 💎${a.reward}</div>
-          </div>`;
+          return `<div class="card" style="border-color:${done ? '#22c55e' : ''}"><div style="font-weight:900;color:${done ? '#4ade80' : '#fff'}">${done ? '✅' : '🔒'} ${a.name}</div><div style="font-size:12px;color:#94a3b8;">${a.desc} • Reward: 💎${a.reward}</div></div>`;
         }).join('') + `</div>`;
       } else if (activeTab === 'ranks') {
         el.innerHTML = save.leaderboard.length === 0
-          ? `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">No runs recorded yet. Play a run to appear on the leaderboard!</div>`
-          : `<div class="flex flex-col gap-2">` + save.leaderboard.map((r, i) => `
-            <div class="glass rounded-xl p-3 border border-slate-700 flex items-center justify-between text-xs">
-              <div class="font-black text-white">#${i + 1} • ${r.char}</div>
-              <div class="text-slate-300">Round <b>${r.round}</b> • ${r.kills} kills • Lvl ${r.lvl}</div>
-            </div>`).join('') + `</div>`;
+          ? `<div class="card" style="text-align:center;color:#94a3b8;">No runs recorded yet. Play a run to appear here!</div>`
+          : `<div style="display:flex;flex-direction:column;gap:8px;">` + save.leaderboard.map((r, i) => `<div class="card" style="flex-direction:row;align-items:center;"><b>#${i + 1} • ${r.char}</b><span style="font-size:12px;color:#cbd5e1;">Round <b>${r.round}</b> • ${r.kills} kills • Lvl ${r.lvl}</span></div>`).join('') + `</div>`;
       }
     }
 
     window.buySkill = id => {
       const n = SKILL_NODES.find(x => x.id === id);
+      if (!n || (n.req && (save.skills[n.req] || 0) === 0)) return;
       const rank = save.skills[id] || 0;
-      const cost = getSkillCost(n, rank);
+      const cost = Math.round(n.baseCost * Math.pow(1.45, rank));
       if (rank >= n.max || save.shards < cost) return;
       save.shards -= cost; save.skills[id] = rank + 1;
+      persistSave(); renderHub();
+    };
+    window.buyPrestige = id => {
+      const n = PRESTIGE_NODES.find(x => x.id === id);
+      if (!n || (n.req && (save.prestigeSkills[n.req] || 0) === 0)) return;
+      const rank = save.prestigeSkills[id] || 0;
+      if (rank >= n.max || save.tokens < n.baseCost) return;
+      save.tokens -= n.baseCost; save.prestigeSkills[id] = rank + 1;
       persistSave(); renderHub();
     };
     window.selectChar = id => {
@@ -1704,16 +1791,9 @@
       else if (save.shards >= w.cost) { save.shards -= w.cost; save.weapons.push(id); save.activeWeapon = id; }
       persistSave(); renderHub();
     };
-    window.buyPrestige = id => {
-      const p = PRESTIGE_SKILLS.find(x => x.id === id);
-      const rank = save.prestigeSkills[id] || 0;
-      if (rank >= p.max || save.tokens < p.cost) return;
-      save.tokens -= p.cost; save.prestigeSkills[id] = rank + 1;
-      persistSave(); renderHub();
-    };
 
     function startRun() {
-      hideNodeTooltip();
+      tooltip.classList.add('hidden');
       run = createRunState();
       document.getElementById('hub-overlay').classList.add('hidden');
       document.getElementById('gameover-overlay').classList.add('hidden');
@@ -1727,21 +1807,17 @@
     document.getElementById('btn-go-retry').onclick = startRun;
     document.getElementById('btn-go-hub').onclick = () => { document.getElementById('gameover-overlay').classList.add('hidden'); document.getElementById('hub-overlay').classList.remove('hidden'); renderHub(); };
     document.getElementById('btn-pause').onclick = togglePause;
+    document.getElementById('btn-mute').onclick = () => {
+      sfxMuted = !sfxMuted;
+      document.getElementById('btn-mute').textContent = sfxMuted ? '🔇' : '🔊';
+    };
     document.getElementById('btn-resume').onclick = togglePause;
     document.getElementById('btn-quit').onclick = () => { document.getElementById('pause-overlay').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); run = null; document.getElementById('hub-overlay').classList.remove('hidden'); renderHub(); };
-    document.getElementById('btn-reroll').onclick = () => {
-      if (!run || run.rerollsLeft <= 0) return;
-      run.rerollsLeft -= 1;
-      populateLevelUpCards();
-    };
+    document.getElementById('btn-reroll').onclick = () => { if (!run || run.rerollsLeft <= 0) return; run.rerollsLeft -= 1; populateLevelUpCards(); };
     document.getElementById('btn-prestige-cancel').onclick = () => document.getElementById('prestige-modal').classList.add('hidden');
     document.getElementById('btn-prestige-confirm').onclick = () => {
-      save.shards = 0;
-      save.skills = {};
-      save.prestige += 1;
-      persistSave();
-      document.getElementById('prestige-modal').classList.add('hidden');
-      renderHub();
+      save.shards = 0; save.skills = {}; save.prestige += 1;
+      persistSave(); document.getElementById('prestige-modal').classList.add('hidden'); renderHub();
     };
     document.getElementById('profile-name-input').addEventListener('input', e => {
       save.profileName = e.target.value.trim() || 'Pilot';
@@ -1751,77 +1827,89 @@
     renderHub();
   </script>
 
-  <!-- Discord Inline RPC Bridge (CSP-safe) -->
+  <!-- CSP-Safe Inline Discord RPC postMessage Bridge (No esm.sh!) -->
   <script>
-    const DISCORD_CLIENT_ID = "1584991454349107383";
-    async function initDiscordUser() {
-      const params = new URLSearchParams(window.location.search);
-      const frameId = params.get("frame_id");
-      if (!frameId || !window.parent || window.parent === window) return;
+    (function () {
+      const DISCORD_CLIENT_ID = "1584991454349107383";
+      if (!window.location.search.includes("frame_id")) return;
 
-      const sendRpc = (cmd, args = {}) =>
-        new Promise((resolve, reject) => {
-          const nonce = Math.random().toString(36).slice(2);
-          const onMsg = (ev) => {
-            const msg = ev.data;
-            if (!Array.isArray(msg)) return;
-            const [, payload] = msg;
-            if (!payload || payload.nonce !== nonce) return;
-            window.removeEventListener("message", onMsg);
-            if (payload.evt === "ERROR") reject(payload.data);
-            else resolve(payload.data);
-          };
-          window.addEventListener("message", onMsg);
-          window.parent.postMessage([1, { cmd, args, nonce }], "*");
-          setTimeout(() => { window.removeEventListener("message", onMsg); reject(new Error(`RPC timeout: ${cmd}`)); }, 15000);
-        });
+      const pending = new Map();
+      let readyResolve;
+      const readyPromise = new Promise(r => (readyResolve = r));
 
-      try {
-        await new Promise((resolve, reject) => {
-          const onReady = (ev) => {
-            const msg = ev.data;
-            if (!Array.isArray(msg)) return;
-            const [op, payload] = msg;
-            if (op === 1 && payload && payload.cmd === "DISPATCH" && payload.evt === "READY") {
-              window.removeEventListener("message", onReady);
-              resolve(payload.data);
-            }
-          };
-          window.addEventListener("message", onReady);
-          window.parent.postMessage([0, { v: 1, encoding: "json", client_id: DISCORD_CLIENT_ID, frame_id: frameId }], "*");
-          setTimeout(() => { window.removeEventListener("message", onReady); reject(new Error("RPC READY timeout")); }, 10000);
-        });
-
-        const authCodeRes = await sendRpc("AUTHORIZE", {
-          client_id: DISCORD_CLIENT_ID,
-          response_type: "code",
-          state: "",
-          prompt: "none",
-          scope: ["identify"],
-        });
-        const code = authCodeRes && authCodeRes.code;
-        if (!code) return;
-        const res = await fetch("/api/token", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        });
-        const { access_token } = await res.json();
-        if (!access_token) return;
-        const auth = await sendRpc("AUTHENTICATE", { access_token });
-        if (auth && auth.user) {
-          const displayName = auth.user.global_name || auth.user.username;
-          const nameInput = document.getElementById("profile-name-input");
-          if (nameInput) {
-            nameInput.value = displayName;
-            nameInput.dispatchEvent(new Event("input"));
-          }
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!Array.isArray(msg)) return;
+        const [op, payload] = msg;
+        if (op !== 1 || !payload) return;
+        if (payload.cmd === "DISPATCH" && payload.evt === "READY") {
+          readyResolve();
+          return;
         }
-      } catch (err) {
-        console.warn("Discord inline RPC init failed:", err);
+        if (payload.nonce && pending.has(payload.nonce)) {
+          const { resolve, reject } = pending.get(payload.nonce);
+          pending.delete(payload.nonce);
+          if (payload.evt === "ERROR") reject(payload.data);
+          else resolve(payload.data);
+        }
+      });
+
+      function sendCmd(cmd, args) {
+        return new Promise((resolve, reject) => {
+          const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          pending.set(nonce, { resolve, reject });
+          window.parent.postMessage([1, { cmd, args, nonce }], "*");
+          setTimeout(() => {
+            if (pending.has(nonce)) { pending.delete(nonce); reject(new Error("RPC timeout: " + cmd)); }
+          }, 15000);
+        });
       }
-    }
-    initDiscordUser();
+
+      async function initDiscordUser() {
+        try {
+          window.parent.postMessage([0, { v: 1, client_id: DISCORD_CLIENT_ID }], "*");
+          await Promise.race([readyPromise, new Promise((_, rej) => setTimeout(() => rej(new Error("READY timeout")), 8000))]);
+          const authRes = await sendCmd("AUTHORIZE", {
+            client_id: DISCORD_CLIENT_ID,
+            response_type: "code",
+            state: "",
+            prompt: "none",
+            scope: ["identify"],
+          });
+          if (!authRes || !authRes.code) return;
+          const res = await fetch("/api/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: authRes.code }),
+          });
+          if (!res.ok) return;
+          const { access_token } = await res.json();
+          if (!access_token) return;
+          const auth = await sendCmd("AUTHENTICATE", { access_token });
+          if (auth && auth.user) {
+            const displayName = auth.user.global_name || auth.user.username;
+            const nameInput = document.getElementById("profile-name-input");
+            if (nameInput) {
+              nameInput.value = displayName;
+              nameInput.dispatchEvent(new Event("input"));
+            }
+            if (auth.user.avatar) {
+              const av = document.getElementById("profile-avatar");
+              const em = document.getElementById("profile-avatar-emoji");
+              if (av) {
+                av.src = `https://cdn.discordapp.com/avatars/${auth.user.id}/${auth.user.avatar}.png?size=64`;
+                av.classList.remove("hidden");
+                if (em) em.classList.add("hidden");
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("Discord RPC init failed:", err);
+        }
+      }
+
+      initDiscordUser();
+    })();
   </script>
 </body>
 </html>
