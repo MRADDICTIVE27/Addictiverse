@@ -564,7 +564,6 @@
     function drawBoss(c, b, now) {
       c.save(); c.translate(b.x, b.y);
       if (b.type === 1) {
-        // R1: Classic Alien UFO
         c.fillStyle = '#475569'; c.strokeStyle = '#94a3b8'; c.lineWidth = 2;
         c.beginPath(); c.ellipse(0, 0, b.r, b.r * 0.45, 0, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(0, -10, b.r * 0.48, Math.PI, 0); c.fill();
@@ -573,7 +572,6 @@
           c.beginPath(); c.arc(i * 14, 4, 3.5, 0, Math.PI * 2); c.fill();
         }
       } else if (b.type === 2) {
-        // R2: Crimson Interceptor
         c.rotate(b.angle || 0);
         c.fillStyle = '#991b1b'; c.strokeStyle = '#fb7185'; c.lineWidth = 2;
         c.beginPath();
@@ -585,7 +583,6 @@
         c.fillStyle = '#fde047';
         c.beginPath(); c.arc(-b.r * 0.35, 0, 8, 0, Math.PI * 2); c.fill();
       } else if (b.type === 3) {
-        // R3: Hive Carrier (Hexagonal Mothership)
         c.rotate(now * 0.0007);
         c.fillStyle = '#065f46'; c.strokeStyle = '#4ade80'; c.lineWidth = 2.5;
         c.beginPath();
@@ -598,7 +595,6 @@
         c.fillStyle = '#86efac';
         c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
       } else if (b.type === 4) {
-        // R4: Void Prism
         c.rotate(now * 0.0022);
         c.fillStyle = '#581c87'; c.strokeStyle = '#e879f9'; c.lineWidth = 2.5;
         c.beginPath();
@@ -607,7 +603,6 @@
         c.fillStyle = '#f0abfc';
         c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.fill();
       } else {
-        // R5: Omega Core (Ringed Dreadnought)
         c.strokeStyle = '#f43f5e'; c.lineWidth = 5;
         c.beginPath(); c.arc(0, 0, b.r + 8, 0, Math.PI * 2); c.stroke();
         c.fillStyle = '#1e1b4b'; c.strokeStyle = '#fbbf24'; c.lineWidth = 3;
@@ -830,10 +825,13 @@
       const baseY = nearY !== null ? nearY : run.y;
       const r = isMinion ? 10 : 13 + Math.random() * 10;
       const verts = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2, d: 0.78 + Math.random() * 0.34 }));
-      const hp = Math.round((isMinion ? 20 : 32) * area.hpMult * Math.pow(1.38, run.round - 1));
+      const elapsed = Math.max(0, 90 - (run.roundTime || 90));
+      const timeScale = 1 + (elapsed / 90) * 0.55;
+      const hp = Math.round((isMinion ? 22 : 34) * area.hpMult * Math.pow(1.48, run.round - 1) * timeScale);
+      const dmg = Math.round((isMinion ? 12 : 16) * (1 + (run.area - 1) * 0.35) * Math.pow(1.18, run.round - 1));
       run.enemies.push({
-        x: baseX + Math.cos(a) * d, y: baseY + Math.sin(a) * d, r, hp, maxHp: hp,
-        speed: (isMinion ? 115 : 78) * area.spdMult * Math.pow(1.06, run.round - 1),
+        x: baseX + Math.cos(a) * d, y: baseY + Math.sin(a) * d, r, hp, maxHp: hp, dmg,
+        speed: (isMinion ? 118 : 80) * area.spdMult * Math.pow(1.08, run.round - 1) * (1 + (elapsed / 90) * 0.2),
         rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 2,
         burn: 0, freeze: 0, color: isMinion ? '#4ade80' : area.color, verts, _dead: false
       });
@@ -944,7 +942,12 @@
 
       if (!run.boss) { run.roundTime -= dt; if (run.roundTime <= 0) spawnBoss(); }
       run.spawnTimer -= dt;
-      if (run.spawnTimer <= 0) { run.spawnTimer = Math.max(0.22, 0.72 - run.round * 0.06); spawnEnemy(); }
+      if (run.spawnTimer <= 0) {
+        const elapsed = Math.max(0, 90 - (run.roundTime || 90));
+        run.spawnTimer = Math.max(0.16, 0.72 - (run.round - 1) * 0.08 - (elapsed / 90) * 0.22);
+        spawnEnemy();
+        if (run.round >= 2 && Math.random() < 0.35) spawnEnemy();
+      }
 
       // Solar Aura Expanding Ring
       if (run.auraLvl > 0) {
@@ -1066,7 +1069,7 @@
         } else { e.x = nx; e.y = ny; }
         e.rot += e.vrot * dt;
         if (Math.hypot(e.x - run.x, e.y - run.y) < e.r + 16 && run.hitCd <= 0 && run.buffInvuln <= 0) {
-          run.hp -= 16 * (1 - run.armor); run.hitCd = run.hitIframes || 0.45;
+          run.hp -= (e.dmg || 16) * (1 - run.armor); run.hitCd = run.hitIframes || 0.45;
           if (run.thorns > 0) damageEnemy(e, run.thorns);
           if (run.hp <= 0) { if (run.reviveLeft > 0) { run.reviveLeft -= 1; run.hp = run.maxHp * 0.5; showToast('🔥 Revived!'); } else { endRun(); return; } }
         }
@@ -1162,7 +1165,8 @@
       for (let i = run.enemyBullets.length - 1; i >= 0; i--) {
         const eb = run.enemyBullets[i]; eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
         if (Math.hypot(eb.x - run.x, eb.y - run.y) < eb.r + 14 && run.buffInvuln <= 0) {
-          run.hp -= 14 * (1 - run.armor); run.enemyBullets.splice(i, 1);
+          const bDmg = Math.round(14 * (1 + (run.area - 1) * 0.35) * Math.pow(1.18, run.round - 1));
+          run.hp -= bDmg * (1 - run.armor); run.enemyBullets.splice(i, 1);
           if (run.hp <= 0) { endRun(); return; } continue;
         }
         if (eb.life <= 0) run.enemyBullets.splice(i, 1);
@@ -1423,8 +1427,20 @@
       }
     }
 
-    window.pickChar = id => { const c = CHARACTERS.find(x => x.id === id); if (!c) return; if (save.chars.includes(id)) save.activeChar = id; else if (save.shards >= c.cost) { save.shards -= c.cost; save.chars.push(id); save.activeChar = id; } persistSave(); renderHub(); };
-    window.pickWeapon = id => { const w = WEAPONS.find(x => x.id === id); if (!w) return; if (save.weapons.includes(id)) save.activeWeapon = id; else if (save.shards >= w.cost) { save.shards -= w.cost; save.weapons.push(id); save.activeWeapon = id; } persistSave(); renderHub(); };
+    window.pickChar = id => {
+      const c = CHARACTERS.find(x => x.id === id); if (!c) return;
+      if (save.chars.includes(id)) { save.activeChar = id; showToast(`Equipped ${c.name}!`); }
+      else if (save.shards >= c.cost) { save.shards -= c.cost; save.chars.push(id); save.activeChar = id; showToast(`Purchased & equipped ${c.name}!`); }
+      else { showToast(`Need 💎${c.cost - save.shards} more shards!`); return; }
+      persistSave(); renderHub();
+    };
+    window.pickWeapon = id => {
+      const w = WEAPONS.find(x => x.id === id); if (!w) return;
+      if (save.weapons.includes(id)) { save.activeWeapon = id; showToast(`Equipped ${w.name}!`); }
+      else if (save.shards >= w.cost) { save.shards -= w.cost; save.weapons.push(id); save.activeWeapon = id; showToast(`Purchased & equipped ${w.name}!`); }
+      else { showToast(`Need 💎${w.cost - save.shards} more shards!`); return; }
+      persistSave(); renderHub();
+    };
 
     document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderHub(); });
     document.getElementById('btn-play').onclick = startRun;
