@@ -1753,6 +1753,11 @@
       document.getElementById('hub-tokens').textContent = save.tokens;
       document.getElementById('hub-prestige').textContent = save.prestige;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+      const el = document.getElementById('hub-content');
+      if (activeTab === 'tree') {
+        renderRadialTree(el, SKILL_NODES, false);
+      } else if (activeTab === 'prestige') {
+        renderRadialTree(el, PRESTIGE_NODES, true);
       } else if (activeTab === 'chars') {
         el.innerHTML = `<div class="card-grid">` + CHARACTERS.map(c => {
           const owned = save.chars.includes(c.id), equipped = save.activeChar === c.id;
