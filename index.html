@@ -1753,20 +1753,20 @@
       document.getElementById('hub-tokens').textContent = save.tokens;
       document.getElementById('hub-prestige').textContent = save.prestige;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
-
-      const el = document.getElementById('hub-content');
-      if (activeTab === 'tree') renderRadialTree(el, SKILL_NODES, false);
-      else if (activeTab === 'prestige') renderRadialTree(el, PRESTIGE_NODES, true);
-      else if (activeTab === 'chars') {
+      } else if (activeTab === 'chars') {
         el.innerHTML = `<div class="card-grid">` + CHARACTERS.map(c => {
           const owned = save.chars.includes(c.id), equipped = save.activeChar === c.id;
-          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:15px;font-weight:900;">${c.name}</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${c.desc}</div></div><button onclick="selectChar('${c.id}')" class="btn ${equipped ? '' : 'btn-primary'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `Buy 💎${c.cost}`)}</button></div>`;
+          const canAfford = save.shards >= c.cost;
+          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:15px;font-weight:900;">${c.name}</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${c.desc}</div></div><button data-char="${c.id}" class="btn ${equipped ? '' : 'btn-primary'}" ${!owned && !canAfford ? 'disabled' : ''}>${equipped ? 'Equipped' : (owned ? 'Equip' : (canAfford ? `Buy 💎${c.cost}` : `Need 💎${c.cost - save.shards} more`))}</button></div>`;
         }).join('') + `</div>`;
+        el.querySelectorAll('[data-char]').forEach(btn => btn.onclick = () => window.selectChar(btn.dataset.char));
       } else if (activeTab === 'weapons') {
         el.innerHTML = `<div class="card-grid">` + WEAPONS.map(w => {
           const owned = save.weapons.includes(w.id), equipped = save.activeWeapon === w.id;
-          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:14px;font-weight:900;">${w.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">DMG ${w.dmg} • MAG ${Number.isFinite(w.mag) ? w.mag : '∞'} • ${w.type.toUpperCase()}</div></div><button onclick="selectWeapon('${w.id}')" class="btn ${equipped ? '' : 'btn-primary'}">${equipped ? 'Equipped' : (owned ? 'Equip' : `💎${w.cost}`)}</button></div>`;
+          const canAfford = save.shards >= w.cost;
+          return `<div class="card ${equipped ? 'equipped' : ''}"><div><div style="font-size:14px;font-weight:900;">${w.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">DMG ${w.dmg} • MAG ${Number.isFinite(w.mag) ? w.mag : '∞'} • ${w.type.toUpperCase()}</div></div><button data-weapon="${w.id}" class="btn ${equipped ? '' : 'btn-primary'}" ${!owned && !canAfford ? 'disabled' : ''}>${equipped ? 'Equipped' : (owned ? 'Equip' : (canAfford ? `Buy 💎${w.cost}` : `Need 💎${w.cost - save.shards} more`))}</button></div>`;
         }).join('') + `</div>`;
+        el.querySelectorAll('[data-weapon]').forEach(btn => btn.onclick = () => window.selectWeapon(btn.dataset.weapon));
       } else if (activeTab === 'ach') {
         el.innerHTML = `<div class="card-grid">` + ACHIEVEMENTS.map(a => {
           const done = save.unlockedAch.includes(a.id);
