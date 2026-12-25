@@ -23,7 +23,8 @@ function makeSession(user) {
   return payload + '.' + sign(payload);
 }
 function readSession(req) {
-  const token = getCookies(req).echo_session;
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : getCookies(req).echo_session;
   if (!token) return null;
   const dot = token.lastIndexOf('.');
   if (dot < 1) return null;
