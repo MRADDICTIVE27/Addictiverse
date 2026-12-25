@@ -790,7 +790,6 @@
         save.tokens += 1; run.shardsEarned += Math.round(50 * run.area * (1 + (save.skills.bounty || 0) * 0.2));
         run.boss = null; run.arena = null; run.enemyBullets = [];
         document.getElementById('boss-hp-bar').classList.add('hidden');
-        // Instant Level Up reward for killing a boss
         run.level += 1;
         run.xpNext = Math.round(run.xpNext * 1.4);
         if (run.round >= 5 && !run.areaEndless) {
@@ -825,13 +824,10 @@
       const baseY = nearY !== null ? nearY : run.y;
       const r = isMinion ? 10 : 13 + Math.random() * 10;
       const verts = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2, d: 0.78 + Math.random() * 0.34 }));
-      const elapsed = Math.max(0, 90 - (run.roundTime || 90));
-      const timeScale = 1 + (elapsed / 90) * 0.55;
-      const hp = Math.round((isMinion ? 22 : 34) * area.hpMult * Math.pow(1.48, run.round - 1) * timeScale);
-      const dmg = Math.round((isMinion ? 12 : 16) * (1 + (run.area - 1) * 0.35) * Math.pow(1.18, run.round - 1));
+      const hp = Math.round((isMinion ? 20 : 32) * area.hpMult * Math.pow(1.38, run.round - 1));
       run.enemies.push({
-        x: baseX + Math.cos(a) * d, y: baseY + Math.sin(a) * d, r, hp, maxHp: hp, dmg,
-        speed: (isMinion ? 118 : 80) * area.spdMult * Math.pow(1.08, run.round - 1) * (1 + (elapsed / 90) * 0.2),
+        x: baseX + Math.cos(a) * d, y: baseY + Math.sin(a) * d, r, hp, maxHp: hp,
+        speed: (isMinion ? 115 : 78) * area.spdMult * Math.pow(1.06, run.round - 1),
         rot: Math.random() * 6, vrot: (Math.random() - 0.5) * 2,
         burn: 0, freeze: 0, color: isMinion ? '#4ade80' : area.color, verts, _dead: false
       });
@@ -942,14 +938,8 @@
 
       if (!run.boss) { run.roundTime -= dt; if (run.roundTime <= 0) spawnBoss(); }
       run.spawnTimer -= dt;
-      if (run.spawnTimer <= 0) {
-        const elapsed = Math.max(0, 90 - (run.roundTime || 90));
-        run.spawnTimer = Math.max(0.16, 0.72 - (run.round - 1) * 0.08 - (elapsed / 90) * 0.22);
-        spawnEnemy();
-        if (run.round >= 2 && Math.random() < 0.35) spawnEnemy();
-      }
+      if (run.spawnTimer <= 0) { run.spawnTimer = Math.max(0.22, 0.72 - run.round * 0.06); spawnEnemy(); }
 
-      // Solar Aura Expanding Ring
       if (run.auraLvl > 0) {
         run.auraTimer -= dt;
         if (run.auraTimer <= 0) {
@@ -962,7 +952,6 @@
       }
       run.auraRings = run.auraRings.filter(ar => { ar.life -= dt; ar.r += (ar.maxR - ar.r) * dt * 8; return ar.life > 0; });
 
-      // Reload & Fire
       if (run.reloading) {
         run.reloadTimer -= dt;
         if (run.reloadTimer <= 0) { run.reloading = false; run.ammo = run.maxAmmo; }
@@ -1036,7 +1025,6 @@
         }
       }
 
-      // Satellite Supply Chests
       run.chestTimer -= dt;
       if (run.chestTimer <= 0 && run.chests.length < 3) {
         run.chestTimer = Math.max(7, 15 - (save.skills.chest || 0) * 1.5);
@@ -1055,7 +1043,6 @@
         }
       }
 
-      // Enemies
       for (let i = run.enemies.length - 1; i >= 0; i--) {
         const e = run.enemies[i];
         if (e.burn > 0) { e.burn -= dt; e.hp -= (12 * run.fire.dmgMult) * dt; if (e.hp <= 0) { killEnemy(e); continue; } }
@@ -1069,13 +1056,12 @@
         } else { e.x = nx; e.y = ny; }
         e.rot += e.vrot * dt;
         if (Math.hypot(e.x - run.x, e.y - run.y) < e.r + 16 && run.hitCd <= 0 && run.buffInvuln <= 0) {
-          run.hp -= (e.dmg || 16) * (1 - run.armor); run.hitCd = run.hitIframes || 0.45;
+          run.hp -= 16 * (1 - run.armor); run.hitCd = run.hitIframes || 0.45;
           if (run.thorns > 0) damageEnemy(e, run.thorns);
           if (run.hp <= 0) { if (run.reviveLeft > 0) { run.reviveLeft -= 1; run.hp = run.maxHp * 0.5; showToast('🔥 Revived!'); } else { endRun(); return; } }
         }
       }
 
-      // Boss with Unique Abilities per Round (1-5)
       if (run.boss) {
         const b = run.boss;
         if (b.burn > 0) { b.burn -= dt; b.hp -= (14 * run.fire.dmgMult) * dt; if (b.hp <= 0) { killEnemy(b); return; } }
@@ -1152,7 +1138,6 @@
         document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
       }
 
-      // Bullets
       for (let i = run.bullets.length - 1; i >= 0; i--) {
         const b = run.bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
         let hit = false;
@@ -1165,14 +1150,12 @@
       for (let i = run.enemyBullets.length - 1; i >= 0; i--) {
         const eb = run.enemyBullets[i]; eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
         if (Math.hypot(eb.x - run.x, eb.y - run.y) < eb.r + 14 && run.buffInvuln <= 0) {
-          const bDmg = Math.round(14 * (1 + (run.area - 1) * 0.35) * Math.pow(1.18, run.round - 1));
-          run.hp -= bDmg * (1 - run.armor); run.enemyBullets.splice(i, 1);
+          run.hp -= 14 * (1 - run.armor); run.enemyBullets.splice(i, 1);
           if (run.hp <= 0) { endRun(); return; } continue;
         }
         if (eb.life <= 0) run.enemyBullets.splice(i, 1);
       }
 
-      // XP Gems
       for (let i = run.gems.length - 1; i >= 0; i--) {
         const g = run.gems[i], d = Math.hypot(g.x - run.x, g.y - run.y);
         if (d < run.magnet) { g.x += ((run.x - g.x) / Math.max(1, d)) * 340 * dt; g.y += ((run.y - g.y) / Math.max(1, d)) * 340 * dt; }
@@ -1186,13 +1169,11 @@
         }
       }
 
-      // Particles & Floating Text
       run.particles = run.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
       run.texts = run.texts.filter(t => { t.y -= 28 * dt; t.life -= dt; return t.life > 0; });
       run.slashes = run.slashes.filter(s => { s.life -= dt; return s.life > 0; });
       run.bolts = run.bolts.filter(b => { b.life -= dt; return b.life > 0; });
 
-      // Update HUD
       document.getElementById('hud-lvl').textContent = run.level;
       document.getElementById('hud-area').textContent = run.area;
       document.getElementById('hud-round').textContent = run.round;
@@ -1210,7 +1191,6 @@
       if (run.buffInvuln > 0) buffs.push(`<span class="buff-pill">🛡️ ${run.buffInvuln.toFixed(0)}s</span>`);
       document.getElementById('hud-buffs').innerHTML = buffs.join('');
 
-      // Cooldown rings on Dash & Ult buttons
       const dashPct = Math.max(0, Math.min(1, run.dashCd / run.dashCdMax));
       const ultPct = Math.max(0, Math.min(1, run.ultCd / run.ultCdMax));
       document.getElementById('ring-dash').setAttribute('stroke-dashoffset', String(188.5 * dashPct));
@@ -1243,7 +1223,6 @@
         ctx.beginPath(); ctx.arc(run.arena.x, run.arena.y, run.arena.r, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
-      // Dashed Attack Range Ring
       ctx.strokeStyle = 'rgba(56,189,248,0.28)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
       ctx.beginPath(); ctx.arc(run.x, run.y, run.attackRange, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
@@ -1404,16 +1383,19 @@
       else if (activeTab === 'chars') {
         el.innerHTML = `<div class="card-grid">` + CHARACTERS.map(c => {
           const owned = save.chars.includes(c.id), eq = save.activeChar === c.id;
-          return `<div class="card ${eq ? 'equipped' : ''}"><div><canvas class="av-prev" data-id="${c.id}" width="80" height="84" style="display:block;margin:0 auto"></canvas><div style="font-weight:900">${c.name}</div><div style="font-size:12px;color:#94a3b8">${c.desc}</div></div><button class="btn ${eq ? '' : 'btn-primary'}" onclick="pickChar('${c.id}')">${eq ? 'Equipped' : owned ? 'Equip' : `Buy 💎${c.cost}`}</button></div>`;
+          return `<div class="card ${eq ? 'equipped' : ''}"><div><canvas class="av-prev" data-id="${c.id}" width="80" height="84" style="display:block;margin:0 auto"></canvas><div style="font-weight:900">${c.name}</div><div style="font-size:12px;color:#94a3b8">${c.desc}</div></div><button class="btn pick-char-btn ${eq ? '' : 'btn-primary'}" data-id="${c.id}">${eq ? 'Equipped' : owned ? 'Equip' : `Buy 💎${c.cost}`}</button></div>`;
         }).join('') + `</div>`;
         el.querySelectorAll('.av-prev').forEach(cv => { const c = CHARACTERS.find(x => x.id === cv.dataset.id); if (c) drawChibiAvatar(cv.getContext('2d'), 40, 44, c, 0, 1.25, 1); });
+        el.querySelectorAll('.pick-char-btn').forEach(btn => btn.addEventListener('click', () => window.pickChar(btn.dataset.id)));
       } else if (activeTab === 'weapons') {
         el.innerHTML = `<div class="card-grid">` + WEAPONS.map(w => {
           const owned = save.weapons.includes(w.id), eq = save.activeWeapon === w.id;
-          return `<div class="card ${eq ? 'equipped' : ''}"><div><div style="font-size:24px">${w.icon}</div><div style="font-weight:900">${w.name}</div><div style="font-size:11px;color:#94a3b8">DMG ${w.dmg} • MAG ${Number.isFinite(w.mag) ? w.mag : '∞'}</div></div><button class="btn ${eq ? '' : 'btn-primary'}" onclick="pickWeapon('${w.id}')">${eq ? 'Equipped' : owned ? 'Equip' : `Buy 💎${w.cost}`}</button></div>`;
+          return `<div class="card ${eq ? 'equipped' : ''}"><div><div style="font-size:24px">${w.icon}</div><div style="font-weight:900">${w.name}</div><div style="font-size:11px;color:#94a3b8">DMG ${w.dmg} • MAG ${Number.isFinite(w.mag) ? w.mag : '∞'}</div></div><button class="btn pick-weapon-btn ${eq ? '' : 'btn-primary'}" data-id="${w.id}">${eq ? 'Equipped' : owned ? 'Equip' : `Buy 💎${w.cost}`}</button></div>`;
         }).join('') + `</div>`;
+        el.querySelectorAll('.pick-weapon-btn').forEach(btn => btn.addEventListener('click', () => window.pickWeapon(btn.dataset.id)));
       } else if (activeTab === 'bounties') {
-        el.innerHTML = `<div class="card"><b>Starting Sector</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">` + AREAS.map(a => `<button class="btn ${(save.selectedArea || 1) === a.id ? 'btn-primary' : ''}" ${a.id > (save.maxArea || 1) ? 'disabled' : ''} onclick="save.selectedArea=${a.id};persistSave();renderHub()">${a.id <= (save.maxArea || 1) ? '' : '🔒 '}Asc ${a.id}: ${a.name}</button>`).join('') + `</div></div>`;
+        el.innerHTML = `<div class="card"><b>Starting Sector</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">` + AREAS.map(a => `<button class="btn pick-area-btn ${(save.selectedArea || 1) === a.id ? 'btn-primary' : ''}" data-area="${a.id}" ${a.id > (save.maxArea || 1) ? 'disabled' : ''}>${a.id <= (save.maxArea || 1) ? '' : '🔒 '}Asc ${a.id}: ${a.name}</button>`).join('') + `</div></div>`;
+        el.querySelectorAll('.pick-area-btn').forEach(btn => btn.addEventListener('click', () => { save.selectedArea = Number(btn.dataset.area); persistSave(); renderHub(); }));
       } else if (activeTab === 'ach') {
         el.innerHTML = `<div class="card-grid">` + ACHIEVEMENTS.map(a => `<div class="card" style="border-color:${save.unlockedAch.includes(a.id) ? '#22c55e' : ''}"><b>${save.unlockedAch.includes(a.id) ? '✅' : '🔒'} ${a.name}</b><span style="font-size:12px;color:#94a3b8">${a.desc} • 💎${a.reward}</span></div>`).join('') + `</div>`;
       } else if (activeTab === 'ranks') {
@@ -1428,17 +1410,19 @@
     }
 
     window.pickChar = id => {
-      const c = CHARACTERS.find(x => x.id === id); if (!c) return;
-      if (save.chars.includes(id)) { save.activeChar = id; showToast(`Equipped ${c.name}!`); }
-      else if (save.shards >= c.cost) { save.shards -= c.cost; save.chars.push(id); save.activeChar = id; showToast(`Purchased & equipped ${c.name}!`); }
-      else { showToast(`Need 💎${c.cost - save.shards} more shards!`); return; }
+      const c = CHARACTERS.find(x => x.id === id);
+      if (!c) return;
+      if (save.chars.includes(id)) { save.activeChar = id; showToast(`Equipped ${c.name}`); }
+      else if (save.shards >= c.cost) { save.shards -= c.cost; save.chars.push(id); save.activeChar = id; showToast(`Bought ${c.name}!`); }
+      else { showToast(`Need 💎${c.cost} Shards`); return; }
       persistSave(); renderHub();
     };
     window.pickWeapon = id => {
-      const w = WEAPONS.find(x => x.id === id); if (!w) return;
-      if (save.weapons.includes(id)) { save.activeWeapon = id; showToast(`Equipped ${w.name}!`); }
-      else if (save.shards >= w.cost) { save.shards -= w.cost; save.weapons.push(id); save.activeWeapon = id; showToast(`Purchased & equipped ${w.name}!`); }
-      else { showToast(`Need 💎${w.cost - save.shards} more shards!`); return; }
+      const w = WEAPONS.find(x => x.id === id);
+      if (!w) return;
+      if (save.weapons.includes(id)) { save.activeWeapon = id; showToast(`Equipped ${w.name}`); }
+      else if (save.shards >= w.cost) { save.shards -= w.cost; save.weapons.push(id); save.activeWeapon = id; showToast(`Bought ${w.name}!`); }
+      else { showToast(`Need 💎${w.cost} Shards`); return; }
       persistSave(); renderHub();
     };
 
