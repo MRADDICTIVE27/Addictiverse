@@ -5,7 +5,7 @@ module.exports = async function handler(req, res) {
   let user;
   try { user = readSession(req); } catch { return res.status(500).json({ error: 'Session configuration error' }); }
   if (!user) return res.status(401).json({ error: 'Discord sign-in required' });
-  if (req.method === 'PUT' && req.headers.origin && req.headers.origin !== process.env.APP_ORIGIN) return res.status(403).json({ error: 'Origin not allowed' });
+  if (req.method === 'PUT' && !(req.headers.authorization || '').startsWith('Bearer ') && req.headers.origin && req.headers.origin !== process.env.APP_ORIGIN) return res.status(403).json({ error: 'Origin not allowed' });
   const key = 'echo:save:' + user.id;
   try {
     if (req.method === 'GET') {
